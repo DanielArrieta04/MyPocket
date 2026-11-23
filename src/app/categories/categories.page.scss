@@ -1,0 +1,33 @@
+form {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 34rem;
+}
+
+input,
+select {
+  padding: 0.65rem;
+  border: 1px solid var(--ion-color-medium);
+  border-radius: 0.5rem;
+  background: var(--ion-background-color);
+  color: inherit;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--ion-color-medium);
+  padding: 0.4rem 0;
+}
+
+small {
+  display: block;
+}

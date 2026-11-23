@@ -1,0 +1,35 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/tabs/tab2"></ion-back-button></ion-buttons>
+    <ion-title>Metas de ahorro</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <form #goalForm="ngForm" (ngSubmit)="save()">
+    <h2>{{ editingId ? 'Actualizar meta' : 'Nueva meta' }}</h2>
+    <label for="goal-name">Nombre</label>
+    <input id="goal-name" name="name" [(ngModel)]="name" placeholder="Ej. Seguro de la moto" maxlength="60" required />
+    <label for="goal-target">Objetivo (COP)</label>
+    <input id="goal-target" name="target" [(ngModel)]="target" type="number" min="1" step="1" required />
+    <label for="goal-saved">Ahorro acumulado (COP)</label>
+    <input id="goal-saved" name="saved" [(ngModel)]="saved" type="number" min="0" step="1" required />
+    <div>
+      <ion-button type="submit" [disabled]="busy() || goalForm.invalid">Guardar meta</ion-button>
+      @if (editingId) { <ion-button type="button" fill="clear" [disabled]="busy()" (click)="reset()">Cancelar</ion-button> }
+    </div>
+  </form>
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+
+  @for (goal of goals(); track goal.id) {
+    <article>
+      <h2>{{ goal.name }}</h2>
+      <p>{{ currency.format(goal.saved) }} de {{ currency.format(goal.target) }} · {{ percent.format(goal.saved / goal.target) }}</p>
+      <progress [attr.aria-label]="'Avance de ' + goal.name" [max]="goal.target" [value]="goal.saved > goal.target ? goal.target : goal.saved"></progress>
+      <p>{{ goal.saved >= goal.target ? 'Meta alcanzada' : 'Te faltan ' + currency.format(goal.target - goal.saved) }}</p>
+      <ion-button type="button" fill="clear" [disabled]="busy()" (click)="edit(goal)">Editar meta</ion-button>
+    </article>
+  } @empty {
+    @if (!busy()) { <p>Todavía no tienes metas de ahorro.</p> }
+  }
+</ion-content>

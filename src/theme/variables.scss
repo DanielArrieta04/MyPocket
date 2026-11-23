@@ -1,2 +1,78 @@
-// For information on how to create your own theme, please refer to:
-// https://ionicframework.com/docs/theming/
+:root {
+  --ion-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --ion-background-color: #f6f6f3;
+  --ion-text-color: #1c2622;
+  --ion-color-primary: #20664c;
+  --ion-color-primary-rgb: 32, 102, 76;
+  --ion-color-primary-contrast: #fff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #1c5a43;
+  --ion-color-primary-tint: #36755e;
+  --pocket-surface: #fff;
+  --pocket-muted: #56625b;
+  --pocket-divider: #e3e7e2;
+  --pocket-danger: #a43b37;
+  --pocket-gutter: clamp(1.125rem, 5vw, 2rem);
+  /* Only reserve space when the system bar actually overlaps the web viewport. */
+  --pocket-nav-inset: env(safe-area-inset-bottom, 0px);
+  --pocket-nav-clearance: calc(5.25rem + var(--pocket-nav-inset));
+}
+
+:root.ion-palette-dark {
+    --ion-background-color: #151917;
+    --ion-text-color: #f1f4f1;
+    --ion-color-primary: #9ad9bb;
+    --ion-color-primary-rgb: 154, 217, 187;
+    --ion-color-primary-contrast: #13251c;
+    --ion-color-primary-contrast-rgb: 19, 37, 28;
+    --ion-color-primary-shade: #88bfa5;
+    --ion-color-primary-tint: #a4ddc2;
+    --pocket-surface: #202623;
+    --pocket-muted: #a9b5ac;
+    --pocket-divider: #353e38;
+    --pocket-danger: #f1a7a1;
+}
+
+:root[data-accent='blue'] {
+  --ion-color-primary: #315fa0;
+  --ion-color-primary-rgb: 49, 95, 160;
+  --ion-color-primary-shade: #2b548d;
+  --ion-color-primary-tint: #466faa;
+}
+
+:root[data-accent='blue'].ion-palette-dark {
+  --ion-color-primary: #a3c4f7;
+  --ion-color-primary-rgb: 163, 196, 247;
+  --ion-color-primary-shade: #8facd9;
+  --ion-color-primary-tint: #accaf8;
+}
+
+:root[data-accent='plum'] {
+  --ion-color-primary: #794579;
+  --ion-color-primary-rgb: 121, 69, 121;
+  --ion-color-primary-shade: #6a3d6a;
+  --ion-color-primary-tint: #875887;
+}
+
+:root[data-accent='plum'].ion-palette-dark {
+  --ion-color-primary: #e6b4e3;
+  --ion-color-primary-rgb: 230, 180, 227;
+  --ion-color-primary-shade: #ca9ec8;
+  --ion-color-primary-tint: #e8bce6;
+}
+
+ion-toolbar,
+ion-tab-bar {
+  --background: var(--ion-background-color);
+  --border: 1px solid var(--pocket-divider);
+  --color: var(--ion-text-color);
+}
+
+ion-tab-button {
+  --color: var(--pocket-muted);
+  --color-selected: var(--ion-color-primary);
+}
+
+app-tabs .ion-page > ion-content {
+  --padding-bottom: var(--pocket-nav-clearance);
+}

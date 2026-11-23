@@ -1,0 +1,263 @@
+:host {
+  color: var(--ion-text-color);
+}
+
+.summary-page {
+  max-width: 42rem;
+  margin-inline: auto;
+  padding-inline: 0.25rem;
+}
+
+input,
+select {
+  display: block;
+  margin-top: 0.5rem;
+  padding: 0.6rem;
+  min-height: 44px;
+  border: 1px solid var(--pocket-divider);
+  border-radius: 0.75rem;
+  background: var(--pocket-surface);
+  color: inherit;
+}
+
+.summary-section,
+.summary-link {
+  border-bottom: 1px solid var(--pocket-divider);
+}
+
+.summary-section summary,
+.summary-link {
+  position: relative;
+  display: grid;
+  align-content: center;
+  min-height: 60px;
+  gap: 0.2rem;
+  padding: 0.6rem 2rem 0.6rem 0;
+  color: inherit;
+  cursor: pointer;
+}
+
+.summary-section summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary-section summary::after,
+.summary-link span {
+  position: absolute;
+  inset-inline-end: 0.65rem;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--ion-color-primary);
+  font-size: 1.4rem;
+}
+
+.summary-section summary::after {
+  content: '›';
+}
+
+.summary-section[open] summary::after {
+  rotate: 90deg;
+}
+
+.summary-section small,
+dt {
+  color: var(--pocket-muted);
+}
+
+.summary-link {
+  text-decoration: none;
+}
+
+.section-body {
+  padding-bottom: 0.75rem;
+}
+
+.budget-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.budget-form > div {
+  flex: 1 1 9rem;
+}
+
+.budget-form input,
+.budget-form select {
+  width: 100%;
+}
+
+.budget-form button {
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+}
+
+.budget-form button:disabled {
+  opacity: 0.55;
+}
+
+.budget-row {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--pocket-divider);
+}
+
+.budget-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.budget-row progress {
+  display: block;
+  width: 100%;
+  margin: 0.5rem 0;
+  accent-color: var(--ion-color-primary);
+}
+
+.over-budget progress {
+  accent-color: var(--ion-color-danger);
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 0;
+  padding-bottom: 1.35rem;
+  border-bottom: 1px solid var(--pocket-divider);
+}
+
+dd {
+  margin: 0.35rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.main-total {
+  grid-column: 1 / -1;
+}
+
+.main-total dd {
+  font-size: clamp(2.25rem, 8vw, 3.3rem);
+  letter-spacing: -0.045em;
+}
+
+.categories {
+  padding: 0;
+  list-style: none;
+}
+
+.categories li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--pocket-divider);
+}
+
+.charts {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 760px) {
+  .charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.chart-card {
+  min-width: 0;
+}
+
+.chart-card h2 {
+  margin-top: 0;
+  font-size: 1.125rem;
+}
+
+.donut {
+  display: grid;
+  place-items: center;
+  width: min(100%, 12rem);
+  aspect-ratio: 1;
+  margin: 1.25rem auto;
+  border-radius: 50%;
+}
+
+.donut > div {
+  display: grid;
+  place-content: center;
+  gap: 0.25rem;
+  width: 72%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ion-background-color);
+  text-align: center;
+}
+
+.category-name {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.category-name i {
+  flex: 0 0 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+}
+
+.category-amount {
+  display: grid;
+  text-align: right;
+}
+
+.periods {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0;
+  list-style: none;
+}
+
+.periods li {
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 0.35rem;
+  text-align: center;
+  font-size: 0.75rem;
+}
+
+.periods strong {
+  overflow-wrap: anywhere;
+}
+
+.bar-track {
+  display: flex;
+  align-items: end;
+  height: 8rem;
+  margin: 0 auto;
+  width: min(70%, 2.75rem);
+  border-radius: 0.35rem;
+  background: rgba(var(--ion-color-primary-rgb), 0.12);
+}
+
+.bar {
+  width: 100%;
+  border-radius: 0.35rem;
+  background: var(--ion-color-primary);
+}
+
+.axis-label {
+  margin-bottom: 0;
+  font-size: 0.8rem;
+  text-align: center;
+}

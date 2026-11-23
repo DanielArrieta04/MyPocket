@@ -1,15 +1,93 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title> Tab 3 </ion-title>
-  </ion-toolbar>
+<ion-header>
+  <ion-toolbar><ion-title>Movimientos recurrentes</ion-title></ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">Tab 3</ion-title>
-    </ion-toolbar>
-  </ion-header>
+<ion-content class="ion-padding">
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  @if (loading()) {
+    <p role="status">Cargando movimientos recurrentes…</p>
+  } @else {
+    <section>
+      <h2>Programados</h2>
+      @for (rule of rules(); track rule.id) {
+        <article>
+          <h3>{{ rule.description }}</h3>
+          <p>{{ rule.type === 'expense' ? 'Gasto' : 'Ingreso' }} {{ rule.frequency === 'weekly' ? 'semanal' : 'mensual' }} · {{ currency.format(rule.amount) }}</p>
+          @if (rule.paused) {
+            <p>En pausa</p>
+          } @else {
+            <p>{{ rule.nextDate <= today() ? 'Pendiente desde' : 'Próxima fecha' }} <time [attr.datetime]="rule.nextDate">{{ rule.nextDate }}</time></p>
+          }
+          @if (!rule.paused && rule.nextDate <= today()) {
+            <label [for]="'confirm-' + rule.id">Monto de esta vez (COP)</label>
+            <input [id]="'confirm-' + rule.id" type="number" min="1" step="1"
+              [ngModel]="confirmationAmounts[rule.id] === undefined ? rule.amount : confirmationAmounts[rule.id]"
+              (ngModelChange)="confirmationAmounts[rule.id] = $event" />
+            <button type="button" [disabled]="saving() || !!editing || !!resumingId" (click)="confirm(rule)">Confirmar movimiento</button>
+          }
+          <div class="rule-actions">
+            <button type="button" [disabled]="saving() || !!editing || !!resumingId" (click)="edit(rule, ruleEditor)">Editar</button>
+            @if (rule.paused) {
+              <button type="button" [disabled]="saving() || !!editing || !!resumingId" (click)="startResume(rule)">Reactivar</button>
+            } @else {
+              <button type="button" [disabled]="saving() || !!editing || !!resumingId" (click)="pause(rule)">Pausar</button>
+              <button type="button" [disabled]="saving() || !!editing || !!resumingId" (click)="skip(rule)">Omitir próxima</button>
+            }
+          </div>
+          @if (resumingId === rule.id) {
+            <label [for]="'resume-' + rule.id">Próxima fecha</label>
+            <input [id]="'resume-' + rule.id" type="date" [min]="today()" [(ngModel)]="resumeDate" />
+            <div class="rule-actions">
+              <button type="button" [disabled]="saving() || !resumeDate || resumeDate < today()" (click)="resume(rule)">Confirmar reactivación</button>
+              <button type="button" [disabled]="saving()" (click)="resumingId = null">Cancelar</button>
+            </div>
+          }
+        </article>
+      } @empty {
+        <p>Aún no tienes movimientos programados.</p>
+      }
+    </section>
 
-  <app-explore-container name="Tab 3 page"></app-explore-container>
+    <section #ruleEditor>
+      <h2>{{ editing ? 'Editar programación' : 'Nueva programación' }}</h2>
+      @if (accounts().length === 0) {
+        <p>Crea una cuenta para programar movimientos.</p>
+      } @else {
+        <form #ruleForm="ngForm" (ngSubmit)="save()">
+          <label for="rule-description">Descripción</label>
+          <input id="rule-description" name="description" [(ngModel)]="description" placeholder="Ej. Arriendo" maxlength="150" required />
+          <label for="rule-type">Tipo</label>
+          <select id="rule-type" name="type" [(ngModel)]="type" (ngModelChange)="categoryId = ''">
+            <option value="expense">Gasto</option><option value="income">Ingreso</option>
+          </select>
+          <label for="rule-account">Cuenta</label>
+          <select id="rule-account" name="accountId" [(ngModel)]="accountId" required>
+            <option value="" disabled>Selecciona una cuenta</option>
+            @for (account of accounts(); track account.id) {
+              <option [value]="account.id">{{ account.name }}</option>
+            }
+          </select>
+          <label for="rule-category">Categoría</label>
+          <select id="rule-category" name="categoryId" [(ngModel)]="categoryId">
+            <option value="">Sin categoría</option>
+            @for (category of categories(); track category.id) {
+              @if (category.type === type && (!category.archived || editing?.categoryId === category.id)) { <option [value]="category.id">{{ category.name }}</option> }
+            }
+          </select>
+          <label for="rule-amount">Monto (COP)</label>
+          <input id="rule-amount" name="amount" type="number" min="1" step="1" [(ngModel)]="amount" required />
+          <label for="rule-frequency">Frecuencia</label>
+          <select id="rule-frequency" name="frequency" [(ngModel)]="frequency">
+            <option value="monthly">Mensual</option><option value="weekly">Semanal</option>
+          </select>
+          <label for="rule-start">{{ editing ? 'Próxima fecha' : 'Primera fecha' }}</label>
+          <input id="rule-start" name="startDate" type="date" [(ngModel)]="startDate" required />
+          <button type="submit" [disabled]="saving() || ruleForm.invalid">{{ editing ? 'Guardar cambios' : 'Guardar programación' }}</button>
+          @if (editing) {
+            <button type="button" [disabled]="saving()" (click)="cancelEdit()">Cancelar edición</button>
+          }
+        </form>
+      }
+    </section>
+  }
 </ion-content>

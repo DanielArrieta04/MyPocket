@@ -1,1 +1,116 @@
 
+ion-tab-bar {
+  position: absolute;
+  z-index: 10;
+  inset-inline: 0;
+  bottom: calc(0.65rem + var(--pocket-nav-inset));
+  width: min(calc(100% - 1.5rem), 28rem);
+  height: 4rem;
+  margin-inline: auto;
+  padding: 0.2rem 0.25rem;
+  border-radius: 2rem;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 12%);
+  --background: var(--pocket-surface);
+  --border: 1px solid var(--pocket-divider);
+  contain: layout style;
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  ion-tab-bar {
+    --background: color-mix(in srgb, var(--pocket-surface) 78%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+  }
+}
+
+ion-tab-button {
+  --background: transparent;
+  --background-focused: transparent;
+  --ripple-color: var(--ion-color-primary);
+  border-radius: 1.75rem;
+}
+
+ion-tab-button.tab-selected {
+  --background: color-mix(in srgb, var(--ion-color-primary) 13%, transparent);
+}
+
+ion-icon {
+  font-size: 1.3rem;
+}
+
+ion-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+
+.movement-feedback {
+  position: absolute;
+  z-index: 20;
+  inset-inline: 0;
+  top: calc(var(--ion-safe-area-top, 0px) + 0.65rem);
+  width: fit-content;
+  max-width: calc(100% - 1.5rem);
+  min-height: 50px;
+  margin-inline: auto;
+  padding: 0.2rem 0.4rem 0.2rem 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid #ffffff30;
+  border-radius: 2rem;
+  background: #19231f;
+  color: #f5f8f5;
+  box-shadow: 0 6px 20px #0003;
+  animation: feedback-in 180ms ease-out;
+}
+
+.movement-feedback ion-icon {
+  color: #9ad9bb;
+  flex-shrink: 0;
+}
+
+.feedback-message {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.feedback-message span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feedback-message strong {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.movement-feedback a {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: #c0e7d1;
+  font-size: 0.875rem;
+  font-weight: 650;
+  flex-shrink: 0;
+}
+
+@keyframes feedback-in {
+  from { opacity: 0; transform: translateY(-0.35rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .movement-feedback { animation: none; }
+}
+
+@media (max-width: 540px) {
+  .movement-feedback {
+    top: calc(var(--ion-safe-area-top, 0px) + 3.6rem);
+  }
+}

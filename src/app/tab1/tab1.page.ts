@@ -1,19 +1,46 @@
 
-import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { CommonModule, formatDate } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   IonButton,
   IonContent,
   IonHeader,
+  IonIcon,
+  IonModal,
   IonTitle,
   IonToolbar
 } from '@ionic/angular';
+import { addOutline, closeOutline, createOutline, star, starOutline, trashOutline } from 'ionicons/icons';
 
 import type { Account, AccountType } from '../core/models/account.model';
+import { copCurrency } from '../core/models/currency';
+import type { Transaction } from '../core/models/transaction.model';
+import { BudgetService } from '../core/services/budget.service';
+import type { MonthlyBudget } from '../core/services/budget.service';
+import { ExpenseFavoriteService } from '../core/services/expense-favorite.service';
+import type { ExpenseFavorite } from '../core/services/expense-favorite.service';
+import { MovementFeedbackService } from '../core/services/movement-feedback.service';
+import type { MovementFeedback } from '../core/services/movement-feedback.service';
+import { RecurringMovementService } from '../core/services/recurring-movement.service';
 import type { MovementType } from '../core/services/transaction.service';
 import { FinanceStore } from '../core/store/finance.store';
+
+const EMPTY_FILTERS = {
+  description: '',
+  accountId: '',
+  categoryId: '',
+  type: '',
+  from: '',
+  to: '',
+};
+
+function normalizeSearch(value: string): string {
+  return value.trim().toLocaleLowerCase('es').normalize('NFD').replace(/\p{Diacritic}/gu, '');
+}
 
 @Component({
   selector: 'app-tab1',
@@ -26,17 +53,111 @@ import { FinanceStore } from '../core/store/finance.store';
   IonButton,
   IonContent,
   IonHeader,
+  IonIcon,
+  IonModal,
   IonTitle,
-  IonToolbar
+  IonToolbar,
+  RouterLink
 ]
 
 })
 export class Tab1Page implements OnInit {
   private readonly finance = inject(FinanceStore);
+  private readonly recurring = inject(RecurringMovementService);
+  private readonly budgetService = inject(BudgetService);
+  private readonly favoriteService = inject(ExpenseFavoriteService);
+  private readonly feedback = inject(MovementFeedbackService);
+  private readonly budgets = signal<MonthlyBudget[]>([]);
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly query = this.route ? toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  }) : null;
+  readonly historyOnly = this.route?.snapshot.data['historyOnly'] === true;
+  readonly focusedMovementId = computed(() => this.historyOnly ? this.query?.()?.get('movement') : null);
+  private pendingFeedback: MovementFeedback | null = null;
+  readonly dialog = signal<'movement' | 'account' | 'favorite' | null>(null);
+  readonly favorites = this.favoriteService.favorites;
+  readonly favoriteIds = computed(() => new Set(this.favorites().map(item => item.id)));
+  readonly pendingRecurring = signal(0);
+  readonly addIcon = addOutline;
+  readonly editIcon = createOutline;
+  readonly deleteIcon = trashOutline;
+  readonly starIcon = star;
+  readonly starOutlineIcon = starOutline;
+  readonly closeIcon = closeOutline;
 
   // Estado reactivo
   readonly accounts = this.finance.accounts;
   readonly transactions = this.finance.transactions;
+  readonly transferDestinations = computed(() => {
+    const destinations = new Map<string, string>();
+    for (const movement of this.transactions()) {
+      if (movement.type === 'transfer_in' && movement.transferId) {
+        destinations.set(movement.transferId, movement.accountId);
+      }
+    }
+    return destinations;
+  });
+  readonly history = computed(() => {
+    const pairedTransfers = new Set(
+      this.transactions()
+        .filter(movement => movement.type === 'transfer_out')
+        .map(movement => movement.transferId)
+    );
+    return this.transactions().filter(movement =>
+      movement.type !== 'transfer_in' || !movement.transferId ||
+      !pairedTransfers.has(movement.transferId)
+    );
+  });
+  readonly filters = signal(EMPTY_FILTERS);
+  readonly hasFilters = computed(() => Object.values(this.filters()).some(value => value.trim()));
+  readonly invalidDateRange = computed(() => {
+    const { from, to } = this.filters();
+    return !!from && !!to && from > to;
+  });
+  readonly filteredHistory = computed(() => {
+    const { description, accountId, categoryId, type, from, to } = this.filters();
+    if (this.invalidDateRange()) return [];
+    const query = normalizeSearch(description);
+    return this.history().filter(movement => {
+      const isTransfer = movement.type === 'transfer_out' || movement.type === 'transfer_in';
+      const destinationId = movement.type === 'transfer_out' && movement.transferId
+        ? this.transferDestinations().get(movement.transferId)
+        : undefined;
+      if (accountId && accountId !== movement.accountId && accountId !== destinationId) return false;
+      if (type && type !== (isTransfer ? 'transfer' : movement.type)) return false;
+      if (categoryId && categoryId !== (movement.categoryId ?? 'uncategorized')) return false;
+      if (query && !normalizeSearch(movement.description).includes(query)) return false;
+      if (from || to) {
+        const date = formatDate(movement.date, 'yyyy-MM-dd', 'en-US');
+        if ((from && date < from) || (to && date > to)) return false;
+      }
+      return true;
+    });
+  });
+  readonly visibleHistory = computed(() => {
+    const id = this.focusedMovementId();
+    if (id) return this.history().filter(movement => movement.id === id);
+    return this.historyOnly ? this.filteredHistory() : this.history().slice(0, 5);
+  });
+  private readonly historyDate = new Intl.DateTimeFormat('es-CO', {
+    day: 'numeric', month: 'long', year: 'numeric',
+  });
+  readonly historyGroups = computed(() => {
+    const groups = new Map<string, Transaction[]>();
+    for (const movement of this.visibleHistory()) {
+      const day = this.historyOnly ? formatDate(movement.date, 'yyyy-MM-dd', 'en-US') : '';
+      const list = groups.get(day) ?? [];
+      list.push(movement);
+      groups.set(day, list);
+    }
+    return Array.from(groups, ([day, movements]) => ({
+      day, movements, label: day ? this.historyDate.format(new Date(day + 'T12:00:00')) : '',
+    }));
+  });
+  readonly sheetBreakpoints = [0, 0.92, 1];
+  readonly categories = this.finance.categories;
+  readonly categoryNames = this.finance.categoryNames;
   readonly loading = this.finance.loading;
   readonly totalBalance = this.finance.totalBalance;
   readonly totalIncome = this.finance.totalIncome;
@@ -52,9 +173,179 @@ export class Tab1Page implements OnInit {
 
   // Formulario de movimientos
   selectedAccountId = '';
-  movementType: MovementType = 'expense';
+  movementType: MovementType | 'transfer' = 'expense';
+  destinationAccountId = '';
+  movementCategoryId = '';
   movementAmount: number | null = null;
   movementDescription = '';
+  movementDate = '';
+  editing: Transaction | null = null;
+  favoriteName = '';
+  private favoriteMovement: Transaction | null = null;
+
+  async toggleFavorite(movement: Transaction): Promise<void> {
+    if (this.favoriteIds().has(movement.id)) {
+      await this.removeFavorite(movement.id);
+      return;
+    }
+    this.error.set('');
+    this.favoriteMovement = movement;
+    this.favoriteName = movement.description || this.categoryNames().get(movement.categoryId ?? '') || '';
+    this.dialog.set('favorite');
+  }
+
+  async saveFavorite(): Promise<void> {
+    if (!this.favoriteMovement || this.saving()) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      await this.favoriteService.add(this.favoriteMovement, this.favoriteName);
+      this.closeDialog();
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'No se pudo guardar el favorito.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  applyFavorite(favorite: ExpenseFavorite): void {
+    this.movementType = 'expense';
+    this.selectedAccountId = favorite.accountId;
+    this.destinationAccountId = '';
+    this.movementDescription = favorite.description;
+    this.movementCategoryId = this.categories().some(category =>
+      category.id === favorite.categoryId && !category.archived
+    ) ? favorite.categoryId ?? '' : '';
+  }
+
+  async removeFavorite(id: string): Promise<void> {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      await this.favoriteService.remove(id);
+    } catch {
+      this.error.set('No se pudo quitar el favorito.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  get budgetPreview(): { available: number; projected: number | null } | null {
+    if (this.movementType !== 'expense' || !this.movementCategoryId) return null;
+    const month = this.editing
+      ? this.movementDate.slice(0, 7)
+      : formatDate(new Date(), 'yyyy-MM', 'en-US');
+    const budget = this.budgets().find(item => item.month === month && item.categoryId === this.movementCategoryId);
+    if (!budget) return null;
+
+    let spent = 0;
+    let replacedAmount = 0;
+    for (const movement of this.transactions()) {
+      if (movement.type !== 'expense' || movement.categoryId !== budget.categoryId ||
+        formatDate(movement.date, 'yyyy-MM', 'en-US') !== month) continue;
+      spent += movement.amount;
+      if (movement.id === this.editing?.id) replacedAmount = movement.amount;
+    }
+    const available = budget.amount - spent;
+    const amount = this.movementAmount ?? 0;
+    const projected = Number.isSafeInteger(amount) && amount > 0
+      ? available + replacedAmount - amount : null;
+    return { available, projected };
+  }
+
+  private loadBudgetPreview(): void {
+    this.budgets.set([]);
+    void this.budgetService.getAll().then(
+      budgets => this.budgets.set(budgets),
+      () => this.budgets.set([])
+    );
+  }
+
+  setFilter(field: keyof typeof EMPTY_FILTERS, value: string): void {
+    this.filters.update(filters => ({ ...filters, [field]: value }));
+  }
+
+  clearFilters(): void {
+    this.filters.set(EMPTY_FILTERS);
+  }
+
+  editMovement(movement: Transaction, destinationId?: string): void {
+    this.editing = movement;
+    this.selectedAccountId = movement.accountId;
+    this.destinationAccountId = destinationId ?? '';
+    this.movementType = movement.type === 'income' || movement.type === 'expense'
+      ? movement.type
+      : 'transfer';
+    this.movementAmount = movement.amount;
+    this.movementDescription = movement.description;
+    this.movementCategoryId = movement.categoryId ?? '';
+    this.movementDate = formatDate(movement.date, 'yyyy-MM-dd', 'en-US');
+    this.error.set('');
+    this.dialog.set('movement');
+    this.loadBudgetPreview();
+  }
+
+  openNewMovement(): void {
+    this.cancelEdit();
+    this.selectedAccountId ||= this.accounts()[0]?.id ?? '';
+    this.movementType = 'expense';
+    this.destinationAccountId = '';
+    this.dialog.set('movement');
+    this.loadBudgetPreview();
+  }
+
+  closeDialog(): void {
+    this.dialog.set(null);
+    this.favoriteMovement = null;
+    this.cancelEdit();
+  }
+
+  onDialogDismiss(): void {
+    this.closeDialog();
+    if (this.pendingFeedback) {
+      this.feedback.show(this.pendingFeedback);
+      this.pendingFeedback = null;
+    }
+  }
+
+  async ionViewWillEnter(): Promise<void> {
+    void this.favoriteService.load().catch(() => {});
+    if (this.historyOnly) return;
+    try {
+      const rules = await this.recurring.getAll();
+      const today = formatDate(new Date(), 'yyyy-MM-dd', 'en-US');
+      this.pendingRecurring.set(rules.filter(rule => !rule.paused && rule.nextDate <= today).length);
+    } catch {
+      this.pendingRecurring.set(0);
+    }
+  }
+
+  cancelEdit(): void {
+    this.editing = null;
+    this.movementDate = '';
+    this.movementAmount = null;
+    this.movementDescription = '';
+    this.movementCategoryId = '';
+    this.error.set('');
+  }
+
+  async removeMovement(movement: Transaction): Promise<void> {
+    if (this.saving() || this.loading()) return;
+    const subject = movement.transferId ? 'esta transferencia' : 'este movimiento';
+    if (!window.confirm(`¿Eliminar ${subject}?`)) return;
+
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      await this.finance.deleteMovement(movement.id);
+      if (this.editing?.id === movement.id) this.cancelEdit();
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'No se pudo eliminar el movimiento.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
 
   async ngOnInit(): Promise<void> {
     this.error.set('');
@@ -81,11 +372,7 @@ export class Tab1Page implements OnInit {
   }
 
   formatMoney(value: number): string {
-    return new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      maximumFractionDigits: 0
-    }).format(value);
+    return copCurrency.format(value);
   }
 
   async createAccount(): Promise<void> {
@@ -108,6 +395,7 @@ export class Tab1Page implements OnInit {
       this.name = '';
       this.type = 'wallet';
       this.openingBalance = null;
+      this.closeDialog();
     } catch (error) {
       this.error.set(
         error instanceof Error
@@ -126,15 +414,42 @@ export class Tab1Page implements OnInit {
     this.error.set('');
 
     try {
-      await this.finance.addMovement(
-        this.selectedAccountId,
-        this.movementType,
-        this.movementAmount ?? 0,
-        this.movementDescription
-      );
+      let movement: Transaction;
+      if (this.editing) {
+        const original = this.editing.date;
+        const date = this.movementDate === formatDate(original, 'yyyy-MM-dd', 'en-US')
+          ? original
+          : this.movementDate;
+        movement = await this.finance.updateMovement(this.editing.id, {
+          accountId: this.selectedAccountId,
+          destinationId: this.destinationAccountId,
+          amount: this.movementAmount ?? 0,
+          description: this.movementDescription,
+          categoryId: this.movementCategoryId || null,
+          date,
+        });
+      } else if (this.movementType === 'transfer') {
+        movement = await this.finance.addTransfer(
+          this.selectedAccountId,
+          this.destinationAccountId,
+          this.movementAmount ?? 0,
+          this.movementDescription
+        );
+      } else {
+        movement = await this.finance.addMovement(
+          this.selectedAccountId,
+          this.movementType,
+          this.movementAmount ?? 0,
+          this.movementDescription,
+          this.movementCategoryId || null
+        );
+      }
 
-      this.movementAmount = null;
-      this.movementDescription = '';
+      const title = this.movementType === 'transfer'
+        ? `${this.getAccountName(this.selectedAccountId)} → ${this.getAccountName(this.destinationAccountId)}`
+        : movement.description || (movement.type === 'expense' ? 'Gasto guardado' : 'Ingreso guardado');
+      this.pendingFeedback = { id: movement.id, title, amount: movement.amount };
+      this.closeDialog();
     } catch (error) {
       this.error.set(
         error instanceof Error

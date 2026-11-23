@@ -1,0 +1,50 @@
+section {
+  margin-bottom: 1.5rem;
+}
+
+article,
+form {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 34rem;
+  padding: 1rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--ion-color-medium);
+  border-radius: 0.75rem;
+}
+
+article h3,
+article p {
+  margin: 0;
+}
+
+input,
+select,
+button {
+  padding: 0.65rem;
+  border: 1px solid var(--ion-color-medium);
+  border-radius: 0.5rem;
+  background: var(--ion-background-color);
+  color: inherit;
+}
+
+button {
+  justify-self: start;
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+}
+
+button:disabled {
+  opacity: 0.55;
+}
+
+.rule-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.rule-actions button {
+  background: var(--pocket-surface);
+  color: var(--ion-color-primary);
+}

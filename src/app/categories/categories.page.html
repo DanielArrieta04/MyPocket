@@ -1,0 +1,52 @@
+<ion-header>
+  <ion-toolbar><ion-title>Categorías</ion-title></ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  @if (loading()) {
+    <p role="status">Cargando categorías…</p>
+  } @else {
+    <form (ngSubmit)="save()">
+      <h2>{{ editing ? 'Renombrar categoría' : 'Nueva categoría' }}</h2>
+      <label for="category-name">Nombre</label>
+      <input id="category-name" name="name" [(ngModel)]="name" maxlength="60" placeholder="Ej. Mascotas" required />
+      <label for="category-type">Tipo</label>
+      <select id="category-type" name="type" [(ngModel)]="type" [disabled]="!!editing || saving()">
+        <option value="expense">Gasto</option>
+        <option value="income">Ingreso</option>
+      </select>
+      <div>
+        <ion-button type="submit" [disabled]="saving() || !name.trim()">
+          {{ editing ? 'Guardar nombre' : 'Crear categoría' }}
+        </ion-button>
+        @if (editing) {
+          <ion-button type="button" fill="clear" [disabled]="saving()" (click)="cancel()">Cancelar</ion-button>
+        }
+      </div>
+    </form>
+
+    @for (group of types; track group.id) {
+      <section [attr.aria-labelledby]="'category-group-' + group.id">
+        <h2 [id]="'category-group-' + group.id">{{ group.label }}</h2>
+        <ul>
+          @for (category of categories(); track category.id) {
+            @if (category.type === group.id) {
+              <li>
+                <span>{{ category.name }} @if (category.archived) { <small>Archivada</small> }</span>
+                <div>
+                  <ion-button type="button" size="small" fill="clear" [disabled]="saving()" (click)="edit(category)">Renombrar</ion-button>
+                  <ion-button type="button" size="small" fill="clear" [disabled]="saving()" (click)="toggleArchive(category)">
+                    {{ category.archived ? 'Restaurar' : 'Archivar' }}
+                  </ion-button>
+                </div>
+              </li>
+            }
+          }
+        </ul>
+      </section>
+    }
+  }
+</ion-content>

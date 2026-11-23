@@ -80,6 +80,10 @@ export class DatabaseService {
         color TEXT
       );
 
+      CREATE TABLE IF NOT EXISTS archived_categories (
+        category_id TEXT PRIMARY KEY NOT NULL REFERENCES categories(id)
+      );
+
       CREATE TABLE IF NOT EXISTS transactions (
         id TEXT PRIMARY KEY NOT NULL,
         account_id TEXT NOT NULL,
@@ -101,6 +105,59 @@ export class DatabaseService {
 
       CREATE INDEX IF NOT EXISTS idx_transactions_date
       ON transactions(date);
+
+      CREATE TABLE IF NOT EXISTS monthly_budgets (
+        month TEXT NOT NULL,
+        category_id TEXT NOT NULL REFERENCES categories(id),
+        amount INTEGER NOT NULL CHECK(amount > 0),
+        PRIMARY KEY (month, category_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS recurring_movements (
+        id TEXT PRIMARY KEY NOT NULL,
+        account_id TEXT NOT NULL REFERENCES accounts(id),
+        category_id TEXT REFERENCES categories(id),
+        type TEXT NOT NULL CHECK(type IN ('income', 'expense')),
+        amount INTEGER NOT NULL CHECK(amount > 0),
+        description TEXT NOT NULL,
+        frequency TEXT NOT NULL CHECK(frequency IN ('weekly', 'monthly')),
+        start_date TEXT NOT NULL,
+        next_date TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS recurring_confirmations (
+        rule_id TEXT NOT NULL REFERENCES recurring_movements(id),
+        occurrence_date TEXT NOT NULL,
+        PRIMARY KEY (rule_id, occurrence_date)
+      );
+
+      CREATE TABLE IF NOT EXISTS paused_recurring_movements (
+        rule_id TEXT PRIMARY KEY NOT NULL REFERENCES recurring_movements(id)
+      );
+
+      CREATE TABLE IF NOT EXISTS savings_goals (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL,
+        target INTEGER NOT NULL CHECK(target > 0),
+        saved INTEGER NOT NULL CHECK(saved >= 0)
+      );
+
+      CREATE TABLE IF NOT EXISTS expense_favorites (
+        id TEXT PRIMARY KEY NOT NULL,
+        account_id TEXT NOT NULL REFERENCES accounts(id),
+        category_id TEXT REFERENCES categories(id),
+        description TEXT NOT NULL
+      );
+
+      INSERT OR IGNORE INTO categories (id, name, type) VALUES
+        ('expense-food', 'Alimentación', 'expense'),
+        ('expense-transport', 'Transporte', 'expense'),
+        ('expense-housing', 'Vivienda', 'expense'),
+        ('expense-health', 'Salud', 'expense'),
+        ('expense-entertainment', 'Entretenimiento', 'expense'),
+        ('income-salary', 'Salario', 'income'),
+        ('income-freelance', 'Trabajo independiente', 'income'),
+        ('income-other', 'Otros ingresos', 'income');
     `);
 
     await this.save();

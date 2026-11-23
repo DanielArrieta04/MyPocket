@@ -1,232 +1,417 @@
-
 <ion-header>
-  <ion-toolbar>
-    <ion-title>MyPocket</ion-title>
-  </ion-toolbar>
+  <ion-toolbar><ion-title>{{ historyOnly ? 'Historial' : 'MyPocket' }}</ion-title></ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding">
-
-  <!-- RESUMEN FINANCIERO -->
-  <div class="summary">
-    <p>Mi dinero disponible</p>
-    <h1>{{ formatMoney(totalBalance()) }}</h1>
-
-    <div class="summary-details">
-      <div>
-        <small>Ingresos registrados</small>
-        <strong class="income">
-          +{{ formatMoney(totalIncome()) }}
-        </strong>
-      </div>
-
-      <div>
-        <small>Gastos registrados</small>
-        <strong class="expense">
-          -{{ formatMoney(totalExpenses()) }}
-        </strong>
+<ion-content>
+  <div class="page-column">
+    @if (loading()) {
+    <p role="status">Cargando…</p>
+    } @if (error() && !dialog()) {
+    <p class="error" role="alert">{{ error() }}</p>
+    } @if (!historyOnly) {
+    <div class="summary">
+      <p>Saldo disponible</p>
+      <h1>{{ formatMoney(totalBalance()) }}</h1>
+      <div class="summary-details">
+        <div><small>Ingresos</small><strong>{{ formatMoney(totalIncome()) }}</strong></div>
+        <div><small>Gastos</small><strong>{{ formatMoney(totalExpenses()) }}</strong></div>
       </div>
     </div>
-  </div>
 
-  <!-- MENSAJES -->
-  @if (loading()) {
-    <p>Cargando información...</p>
-  }
-
-  @if (error()) {
-    <p class="error">{{ error() }}</p>
-  }
-
-  <!-- CUENTAS -->
-  <section class="account-section">
-    <h2>Mis cuentas</h2>
-
-    @if (!loading() && accounts().length === 0) {
-      <p>Todavía no tienes cuentas registradas.</p>
-    }
-
-    @for (account of accounts(); track account.id) {
+    <section class="account-section">
+      <div class="section-heading">
+        <h2>Mis cuentas</h2>
+        <ion-button type="button" fill="clear" size="small" (click)="dialog.set('account')">Nueva cuenta</ion-button>
+      </div>
+      @for (account of accounts(); track account.id) {
       <div class="account-card">
         <div>
           <strong>{{ account.name }}</strong>
-
-          <small>
-            @switch (account.type) {
-              @case ('wallet') {
-                Billetera digital
-              }
-              @case ('bank') {
-                Banco
-              }
-              @case ('cash') {
-                Efectivo
-              }
-            }
-          </small>
+          <small
+            >{{ account.type === 'cash' ? 'Efectivo' : account.type === 'bank' ? 'Banco' : 'Billetera digital' }}</small
+          >
         </div>
-
-        <strong>
-          {{ formatMoney(getAccountBalance(account)) }}
-        </strong>
+        <strong>{{ formatMoney(getAccountBalance(account)) }}</strong>
       </div>
-    }
-  </section>
-
-  <!-- REGISTRAR MOVIMIENTOS -->
-  @if (accounts().length > 0) {
-    <section class="form-section">
-      <h2>Nuevo movimiento</h2>
-
-      <form (ngSubmit)="createMovement()">
-
-        <label for="movement-type">Tipo</label>
-        <select
-          id="movement-type"
-          name="movementType"
-          [(ngModel)]="movementType"
-        >
-          <option value="expense">Gasto</option>
-          <option value="income">Ingreso</option>
-        </select>
-
-        <label for="movement-account">Cuenta</label>
-        <select
-          id="movement-account"
-          name="movementAccount"
-          [(ngModel)]="selectedAccountId"
-          required
-        >
-          @for (account of accounts(); track account.id) {
-            <option [value]="account.id">
-              {{ account.name }}
-            </option>
-          }
-        </select>
-
-        <label for="movement-amount">Valor (COP)</label>
-        <input
-          id="movement-amount"
-          name="movementAmount"
-          type="number"
-          min="1"
-          step="1"
-          placeholder="Ej. 20000"
-          [(ngModel)]="movementAmount"
-          required
-        />
-
-        <label for="movement-description">Descripción</label>
-        <input
-          id="movement-description"
-          name="movementDescription"
-          type="text"
-          maxlength="150"
-          placeholder="Ej. Gasolina"
-          [(ngModel)]="movementDescription"
-        />
-
-        <ion-button
-          type="submit"
-          expand="block"
-          [disabled]="saving() || loading() || !selectedAccountId"
-        >
-          {{ saving() ? 'Guardando...' : 'Guardar movimiento' }}
-        </ion-button>
-
-      </form>
+      } @empty { @if (!loading()) {
+      <p>Aún no tienes cuentas.</p>
+      } }
     </section>
-  }
+    @if (pendingRecurring() > 0) {
+    <a class="pending-link" routerLink="/tabs/tab3"
+      >{{ pendingRecurring() }} {{ pendingRecurring() === 1 ? 'recurrente pendiente' : 'recurrentes pendientes' }}</a
+    >
+    } }
+    <!-- HISTORIAL -->
+    <section class="account-section history-section">
+      @if (!historyOnly) {
+      <div class="section-heading">
+        <h2>Actividad reciente</h2>
+        @if (history().length) {
+        <a routerLink="/tabs/history">Ver todos</a>
+        }
+      </div>
+      } @if (focusedMovementId()) {
+      <div class="section-heading">
+        <h2>Movimiento</h2>
+        <a routerLink="/tabs/history">Ver todo el historial</a>
+      </div>
+      @if (!loading() && !visibleHistory().length) {
+      <p>Este movimiento ya no está disponible.</p>
+      }
+      } @else if (!loading() && transactions().length === 0) {
+      <p>Aún no tienes movimientos.</p>
+      } @if (historyOnly && !focusedMovementId()) { @if (transactions().length > 0) {
+      <input
+        id="history-search"
+        type="search"
+        aria-label="Buscar por descripción"
+        placeholder="Buscar movimientos"
+        [ngModel]="filters().description"
+        (ngModelChange)="setFilter('description', $event)"
+      />
+      <details class="filter-panel">
+        <summary>Filtros</summary>
+        <div class="history-filters">
+          <div>
+            <label for="history-account">Cuenta</label>
+            <select
+              id="history-account"
+              [ngModel]="filters().accountId"
+              (ngModelChange)="setFilter('accountId', $event)"
+            >
+              <option value="">Todas las cuentas</option>
+              @for (account of accounts(); track account.id) {
+              <option [value]="account.id">{{ account.name }}</option>
+              }
+            </select>
+          </div>
 
-  <!-- HISTORIAL -->
-  <section class="account-section history-section">
-    <h2>Historial de movimientos</h2>
+          <div>
+            <label for="history-category">Categoría</label>
+            <select
+              id="history-category"
+              [ngModel]="filters().categoryId"
+              (ngModelChange)="setFilter('categoryId', $event)"
+            >
+              <option value="">Todas las categorías</option>
+              <option value="uncategorized">Sin categoría</option>
+              @for (category of categories(); track category.id) {
+              <option [value]="category.id">{{ category.name }}</option>
+              }
+            </select>
+          </div>
 
-    @if (!loading() && transactions().length === 0) {
-      <p>Todavía no tienes movimientos.</p>
-    }
+          <div>
+            <label for="history-type">Tipo</label>
+            <select id="history-type" [ngModel]="filters().type" (ngModelChange)="setFilter('type', $event)">
+              <option value="">Todos los tipos</option>
+              <option value="expense">Gasto</option>
+              <option value="income">Ingreso</option>
+              <option value="transfer">Transferencia</option>
+            </select>
+          </div>
 
-    @for (transaction of transactions(); track transaction.id) {
-      <div class="account-card">
-        <div>
+          <div>
+            <label for="history-from">Desde</label>
+            <input
+              id="history-from"
+              type="date"
+              [ngModel]="filters().from"
+              (ngModelChange)="setFilter('from', $event)"
+            />
+          </div>
+
+          <div>
+            <label for="history-to">Hasta</label>
+            <input id="history-to" type="date" [ngModel]="filters().to" (ngModelChange)="setFilter('to', $event)" />
+          </div>
+
+          @if (hasFilters()) {
+          <ion-button type="button" fill="clear" (click)="clearFilters()">Limpiar filtros</ion-button>
+          }
+        </div>
+      </details>
+      } @if (invalidDateRange()) {
+      <p role="status">La fecha final debe ser igual o posterior a la inicial.</p>
+      } @else if (hasFilters() && filteredHistory().length === 0) {
+      <p role="status">No hay coincidencias.</p>
+      } } @for (group of historyGroups(); track group.day) { @if (group.day) {
+      <h2 class="history-day">{{ group.label }}</h2>
+      } @for (transaction of group.movements; track transaction.id) { @let destinationId = transaction.type ===
+      'transfer_out' && transaction.transferId ? transferDestinations().get(transaction.transferId) : undefined;
+      <article class="account-card history-item">
+        <div class="movement-details">
           <strong>
-            {{ transaction.description || 'Sin descripción' }}
+            {{ transaction.description || (transaction.type === 'expense' ? 'Gasto' : transaction.type === 'income' ?
+            'Ingreso' : 'Transferencia') }}
           </strong>
 
           <small>
-            {{ getAccountName(transaction.accountId) }}
-            ·
-            {{ transaction.date | date:'dd/MM/yyyy HH:mm' }}
+            {{ getAccountName(transaction.accountId) }} @if (destinationId) { → {{ getAccountName(destinationId) }} }
+            @if (!historyOnly) { · {{ transaction.date | date:'dd/MM' }} } @else if (transaction.date.length > 10) { ·
+            {{ transaction.date | date:'HH:mm' }} } @if (transaction.categoryId; as categoryId) { @if
+            (categoryNames().get(categoryId); as categoryName) { · {{ categoryName }} } }
           </small>
         </div>
 
-        <strong
-          [class.income]="transaction.type === 'income'"
-          [class.expense]="transaction.type === 'expense'"
+        <div class="movement-end">
+          <strong>
+            @if ( transaction.type === 'income' || transaction.type === 'transfer_in' ) { + } @else if (!destinationId)
+            { - } {{ formatMoney(transaction.amount) }}
+          </strong>
+          @if (historyOnly && (destinationId || transaction.type === 'income' || transaction.type === 'expense')) {
+          <div class="movement-actions">
+            @if (transaction.type === 'expense') {
+            <button type="button" [attr.aria-label]="favoriteIds().has(transaction.id) ? 'Quitar de favoritos' : 'Guardar como favorito'"
+              [disabled]="saving()" (click)="toggleFavorite(transaction)">
+              <ion-icon [icon]="favoriteIds().has(transaction.id) ? starIcon : starOutlineIcon" aria-hidden="true"></ion-icon>
+            </button>
+            }
+            <button
+              type="button"
+              aria-label="Editar movimiento"
+              title="Editar"
+              [disabled]="saving()"
+              (click)="editMovement(transaction, destinationId)"
+            >
+              <ion-icon [icon]="editIcon" aria-hidden="true"></ion-icon>
+            </button>
+            <button
+              type="button"
+              class="delete-action"
+              aria-label="Eliminar movimiento"
+              title="Eliminar"
+              [disabled]="saving()"
+              (click)="removeMovement(transaction)"
+            >
+              <ion-icon [icon]="deleteIcon" aria-hidden="true"></ion-icon>
+            </button>
+          </div>
+          }
+        </div>
+      </article>
+      } }
+    </section>
+  </div>
+
+  @if (!historyOnly && !loading()) {
+  <ion-button
+    slot="fixed"
+    class="add-movement"
+    type="button"
+    aria-label="Nuevo movimiento"
+    (click)="accounts().length ? openNewMovement() : dialog.set('account')"
+  >
+    <ion-icon slot="icon-only" [icon]="addIcon" aria-hidden="true"></ion-icon>
+  </ion-button>
+  }
+  <ion-modal
+    class="movement-sheet"
+    [isOpen]="dialog() !== null"
+    [breakpoints]="sheetBreakpoints"
+    [initialBreakpoint]="0.92"
+    [backdropDismiss]="!saving()"
+    (didDismiss)="onDialogDismiss()"
+    aria-label="Formulario de MyPocket"
+  >
+    <ng-template>
+      <ion-content class="ion-padding">
+        <ion-button class="close-sheet" type="button" fill="clear" [disabled]="saving()" (click)="closeDialog()"
+          >Cerrar</ion-button
         >
-          @if (
-            transaction.type === 'income' ||
-            transaction.type === 'transfer_in'
-          ) {
-            +
-          } @else {
-            -
+        @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+        }
+        <!-- REGISTRAR MOVIMIENTOS -->
+        @if (dialog() === 'movement') {
+        <section class="form-section">
+          <h2>{{ editing ? 'Editar movimiento' : 'Nuevo movimiento' }}</h2>
+
+          @if (!editing && favorites().length) {
+          <section aria-label="Gastos frecuentes">
+            <p class="favorite-heading">Gastos frecuentes</p>
+            <div class="favorite-list">
+              @for (favorite of favorites(); track favorite.id) {
+              <div class="favorite-chip">
+                <button type="button" [disabled]="saving()" (click)="applyFavorite(favorite)">{{ favorite.description }}</button>
+                <button type="button" [attr.aria-label]="'Quitar ' + favorite.description + ' de favoritos'"
+                  [disabled]="saving()" (click)="removeFavorite(favorite.id)">
+                  <ion-icon [icon]="closeIcon" aria-hidden="true"></ion-icon>
+                </button>
+              </div>
+              }
+            </div>
+          </section>
           }
 
-          {{ formatMoney(transaction.amount) }}
-        </strong>
-      </div>
-    }
-  </section>
+          <form class="movement-form" (ngSubmit)="createMovement()">
+            <div class="amount-field">
+              <label for="movement-amount">Importe · COP</label>
+              <input
+                id="movement-amount"
+                name="movementAmount"
+                type="number"
+                min="1"
+                step="1"
+                placeholder="0"
+                inputmode="numeric"
+                [(ngModel)]="movementAmount"
+                required
+              />
+            </div>
 
-  <!-- CREAR CUENTAS -->
-  <section class="form-section">
-    <h2>Nueva cuenta</h2>
+            <label for="movement-type">Tipo</label>
+            <select
+              id="movement-type"
+              name="movementType"
+              [(ngModel)]="movementType"
+              [disabled]="!!editing"
+              (ngModelChange)="movementCategoryId = ''"
+            >
+              <option value="expense">Gasto</option>
+              <option value="income">Ingreso</option>
+              @if (accounts().length > 1) {
+              <option value="transfer">Transferencia</option>
+              }
+            </select>
 
-    <form (ngSubmit)="createAccount()">
+            @if (movementType !== 'transfer') {
+            <label for="movement-category">Categoría</label>
+            <select id="movement-category" name="movementCategory" [(ngModel)]="movementCategoryId">
+              <option value="">Sin categoría</option>
+              @for (category of categories(); track category.id) { @if (category.type === movementType &&
+              (!category.archived || editing?.categoryId === category.id)) {
+              <option [value]="category.id">{{ category.name }}</option>
+              } }
+            </select>
+            @if (budgetPreview; as preview) {
+            <div class="budget-preview" aria-live="polite">
+              <p>
+                @if (preview.available < 0) {
+                Presupuesto excedido por <strong>{{ formatMoney(-preview.available) }}</strong>.
+                } @else {
+                Te quedan <strong>{{ formatMoney(preview.available) }}</strong> este mes.
+                }
+              </p>
+              @if (preview.projected !== null) {
+              <p [class.error]="preview.projected < 0">
+                Después de guardar:
+                @if (preview.projected < 0) {
+                <strong>{{ formatMoney(-preview.projected) }} por encima del límite</strong>.
+                } @else {
+                <strong>{{ formatMoney(preview.projected) }} disponibles</strong>.
+                }
+              </p>
+              }
+            </div>
+            }
+            }
 
-      <label for="account-name">Nombre</label>
-      <input
-        id="account-name"
-        name="accountName"
-        type="text"
-        maxlength="60"
-        placeholder="Ej. Nequi"
-        [(ngModel)]="name"
-        required
-      />
+            <label for="movement-account">{{ movementType === 'transfer' ? 'Cuenta de origen' : 'Cuenta' }}</label>
+            <select
+              id="movement-account"
+              name="movementAccount"
+              [(ngModel)]="selectedAccountId"
+              (ngModelChange)="destinationAccountId = $event === destinationAccountId ? '' : destinationAccountId"
+              required
+            >
+              @for (account of accounts(); track account.id) {
+              <option [value]="account.id">{{ account.name }}</option>
+              }
+            </select>
 
-      <label for="account-type">Tipo de cuenta</label>
-      <select
-        id="account-type"
-        name="accountType"
-        [(ngModel)]="type"
-      >
-        <option value="wallet">Billetera digital</option>
-        <option value="bank">Banco</option>
-        <option value="cash">Efectivo</option>
-      </select>
+            @if (movementType === 'transfer') {
+            <label for="movement-destination">Cuenta de destino</label>
+            <select id="movement-destination" name="movementDestination" [(ngModel)]="destinationAccountId" required>
+              <option value="" disabled>Selecciona una cuenta</option>
+              @for (account of accounts(); track account.id) { @if (account.id !== selectedAccountId) {
+              <option [value]="account.id">{{ account.name }}</option>
+              } }
+            </select>
+            }
 
-      <label for="account-balance">Saldo inicial (COP)</label>
-      <input
-        id="account-balance"
-        name="accountBalance"
-        type="number"
-        min="0"
-        step="1"
-        placeholder="Ej. 150000"
-        [(ngModel)]="openingBalance"
-      />
+            <label for="movement-description">Descripción opcional</label>
+            <input
+              id="movement-description"
+              name="movementDescription"
+              type="text"
+              maxlength="150"
+              [(ngModel)]="movementDescription"
+            />
 
-      <ion-button
-        type="submit"
-        expand="block"
-        [disabled]="saving() || loading() || !name.trim()"
-      >
-        {{ saving() ? 'Guardando...' : 'Crear cuenta' }}
-      </ion-button>
+            @if (editing) {
+            <label for="movement-date">Fecha</label>
+            <input id="movement-date" name="movementDate" type="date" [(ngModel)]="movementDate" required />
+            }
 
-    </form>
-  </section>
+            <ion-button
+              type="submit"
+              expand="block"
+              [disabled]="saving() || loading() || !selectedAccountId || (movementType === 'transfer' && !destinationAccountId) || (!!editing && !movementDate)"
+            >
+              {{ saving() ? 'Guardando…' : editing ? 'Guardar cambios' : movementType === 'expense' ? 'Guardar gasto' :
+              movementType === 'income' ? 'Guardar ingreso' : 'Guardar transferencia' }}
+            </ion-button>
+            @if (editing) {
+            <ion-button type="button" fill="clear" [disabled]="saving()" (click)="cancelEdit()"
+              >Cancelar edición</ion-button
+            >
+            }
+          </form>
+        </section>
+        } @else if (dialog() === 'account') {
+        <!-- CREAR CUENTAS -->
+        <section class="form-section">
+          <h2>Nueva cuenta</h2>
 
+          <form (ngSubmit)="createAccount()">
+            <label for="account-name">Nombre</label>
+            <input
+              id="account-name"
+              name="accountName"
+              type="text"
+              maxlength="60"
+              placeholder="Ej. Nequi"
+              [(ngModel)]="name"
+              required
+            />
+
+            <label for="account-type">Tipo de cuenta</label>
+            <select id="account-type" name="accountType" [(ngModel)]="type">
+              <option value="wallet">Billetera digital</option>
+              <option value="bank">Banco</option>
+              <option value="cash">Efectivo</option>
+            </select>
+
+            <label for="account-balance">Saldo inicial (COP)</label>
+            <input
+              id="account-balance"
+              name="accountBalance"
+              type="number"
+              min="0"
+              step="1"
+              placeholder="Ej. 150000"
+              [(ngModel)]="openingBalance"
+            />
+
+            <ion-button type="submit" expand="block" [disabled]="saving() || loading() || !name.trim()">
+              {{ saving() ? 'Guardando...' : 'Crear cuenta' }}
+            </ion-button>
+          </form>
+        </section>
+
+        } @else if (dialog() === 'favorite') {
+        <section class="form-section">
+          <h2>Guardar como favorito</h2>
+          <form (ngSubmit)="saveFavorite()">
+            <label for="favorite-name">Nombre</label>
+            <input id="favorite-name" name="favoriteName" [(ngModel)]="favoriteName" required maxlength="150" />
+            <ion-button type="submit" [disabled]="saving() || !favoriteName.trim()">Guardar favorito</ion-button>
+          </form>
+        </section>
+        }
+      </ion-content>
+    </ng-template>
+  </ion-modal>
 </ion-content>

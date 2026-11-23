@@ -1,0 +1,25 @@
+<ion-header>
+  <ion-toolbar><ion-title>Copia de seguridad</ion-title></ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+
+  <section aria-labelledby="download-title">
+    <h2 id="download-title">Descargar copia</h2>
+    <p>Incluye tus cuentas, movimientos, categorías, presupuestos, recurrentes, metas y favoritos. El archivo contiene tus datos financieros en texto legible.</p>
+    <ion-button type="button" [disabled]="busy()" (click)="download()">Descargar JSON</ion-button>
+  </section>
+
+  <section aria-labelledby="restore-title">
+    <h2 id="restore-title">Restaurar copia</h2>
+    <p>Restaurar reemplaza los datos actuales por los del archivo elegido.</p>
+    <input #backupFile type="file" accept=".json,application/json" aria-label="Archivo de copia de seguridad"
+      [disabled]="busy()" (change)="file.set(backupFile.files?.item(0) ?? null)" />
+    <div>
+      <ion-button type="button" [disabled]="busy() || !file()" (click)="restore()">Restaurar copia</ion-button>
+    </div>
+  </section>
+</ion-content>

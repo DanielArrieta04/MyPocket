@@ -2,12 +2,16 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 
 import type { Account, AccountType } from '../models/account.model';
+import type { Category } from '../models/category.model';
+import type { RecurringMovement } from '../models/recurring-movement.model';
 import type { Transaction } from '../models/transaction.model';
 import { AccountService } from '../services/account.service';
+import { CategoryService } from '../services/category.service';
 import {
   TransactionService
 } from '../services/transaction.service';
 import type {
+  MovementChanges,
   MovementType
 } from '../services/transaction.service';
 
@@ -16,16 +20,23 @@ import type {
 })
 export class FinanceStore {
   private readonly accountService = inject(AccountService);
+  private readonly categoryService = inject(CategoryService);
   private readonly transactionService = inject(TransactionService);
 
   // Estado interno
   private readonly _accounts = signal<Account[]>([]);
   private readonly _transactions = signal<Transaction[]>([]);
+  private readonly _categories = signal<Category[]>([]);
   private readonly _loading = signal(true);
+  private loadPromise: Promise<void> | undefined;
 
   // Estado de solo lectura para las pantallas
   readonly accounts = this._accounts.asReadonly();
   readonly transactions = this._transactions.asReadonly();
+  readonly categories = this._categories.asReadonly();
+  readonly categoryNames = computed(() =>
+    new Map(this.categories().map(category => [category.id, category.name]))
+  );
   readonly loading = this._loading.asReadonly();
 
   // Saldos calculados automáticamente
@@ -77,18 +88,38 @@ export class FinanceStore {
   }
 
   // Carga inicial desde SQLite
-  async load(): Promise<void> {
+  load(): Promise<void> {
+    this.loadPromise ??= this.loadFromDatabase().catch(error => {
+      this.loadPromise = undefined;
+      throw error;
+    });
+    return this.loadPromise;
+  }
+
+  private async loadFromDatabase(): Promise<void> {
     this._loading.set(true);
 
     try {
       const accounts = await this.accountService.getAll();
       const movements = await this.transactionService.getAll();
+      const categories = await this.categoryService.getAll();
 
       this._accounts.set(accounts);
       this._transactions.set(movements);
+      this._categories.set(categories);
     } finally {
       this._loading.set(false);
     }
+  }
+
+  async saveCategory(name: string, type: Category['type'], id?: string): Promise<void> {
+    await this.categoryService.save(name, type, id);
+    this._categories.set(await this.categoryService.getAll());
+  }
+
+  async setCategoryArchived(id: string, archived: boolean): Promise<void> {
+    await this.categoryService.setArchived(id, archived);
+    this._categories.set(await this.categoryService.getAll());
   }
 
   // Crear cuenta y actualizar estado
@@ -113,13 +144,15 @@ export class FinanceStore {
     accountId: string,
     type: MovementType,
     amount: number,
-    description: string
+    description: string,
+    categoryId: string | null = null
   ): Promise<Transaction> {
     const movement = await this.transactionService.create(
       accountId,
       type,
       amount,
-      description
+      description,
+      categoryId
     );
 
     this._transactions.update(movements => [
@@ -128,5 +161,38 @@ export class FinanceStore {
     ]);
 
     return movement;
+  }
+
+  async addTransfer(
+    originId: string,
+    destinationId: string,
+    amount: number,
+    description: string
+  ): Promise<Transaction> {
+    const transfer = await this.transactionService.createTransfer(
+      originId, destinationId, amount, description
+    );
+    this._transactions.update(movements => [...transfer, ...movements]);
+    return transfer[0];
+  }
+
+  async updateMovement(id: string, changes: MovementChanges): Promise<Transaction> {
+    const updated = await this.transactionService.update(id, changes);
+    const byId = new Map(updated.map(movement => [movement.id, movement]));
+    this._transactions.update(movements => movements
+      .map(movement => byId.get(movement.id) ?? movement)
+      .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)));
+    return updated[0];
+  }
+
+  async deleteMovement(id: string): Promise<void> {
+    const ids = new Set(await this.transactionService.delete(id));
+    this._transactions.update(movements => movements.filter(movement => !ids.has(movement.id)));
+  }
+
+  async confirmRecurring(rule: RecurringMovement, amount: number): Promise<void> {
+    const movement = await this.transactionService.confirmRecurring(rule, amount);
+    this._transactions.update(movements => [movement, ...movements]
+      .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)));
   }
 }
