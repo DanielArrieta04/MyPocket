@@ -1,0 +1,34 @@
+import { parseReceipt } from './shared-receipt.service';
+
+describe('parseReceipt', () => {
+  it('reads a card receipt with a Colombian amount', () => {
+    expect(parseReceipt('Pago Tarjeta Nequi\n¿Cuánto?\n$ 35.000,00\n¿A dónde llegó la plata?\nComercio de prueba\nFecha\n30 de noviembre de 2026')).toEqual({
+      amount: 35000, fractional: false, date: '2026-11-30', description: 'Comercio de prueba', type: 'expense',
+    });
+  });
+
+  it('uses the total on a QR payment that also lists a subtotal and tip', () => {
+    expect(parseReceipt('Pago por QR\nValor de la compra $35.000\nPropina $5.000\nTotal pagado: $40.000\nComercio: Tienda de prueba\nFecha: 30/11/2026')).toEqual({
+      amount: 40000, fractional: false, date: '2026-11-30', description: 'Tienda de prueba', type: 'expense',
+    });
+  });
+
+  it('reads the sale amount and recipient on the Nequi QR receipt', () => {
+    const qr = 'Pago realizado\nPara\nComercio de prueba\nLlave\n0012345678\nBanco destino\nBancolombia\nFecha\n28 de noviembre de 2026 a las 01:34 p. m.\nValor de venta\n$ 374.555,00\nReferencia\nM12345678';
+    expect(parseReceipt(qr)).toEqual({
+      amount: 374555, fractional: false, date: '2026-11-28', description: 'Comercio de prueba', type: 'expense',
+    });
+    expect(parseReceipt(qr + '\nPropina\n$ 5.000').amount).toBeNull();
+  });
+
+  it('reads a received transfer and tolerates amount spacing from OCR', () => {
+    expect(parseReceipt('Envío recibido\nDe\nPersona de prueba\nMonto recibido COP $ 450 . 000 , 00\nFecha\n28-11-2026')).toEqual({
+      amount: 450000, fractional: false, date: '2026-11-28', description: 'Persona de prueba', type: 'income',
+    });
+  });
+
+  it('leaves ambiguous totals and impossible dates blank and never rounds centavos', () => {
+    expect(parseReceipt('Pago QR\n$35.000\n$40.000\nFecha 31/11/2026')).toMatchObject({ amount: null, date: '' });
+    expect(parseReceipt('Pago Tarjeta Nequi\n¿Cuánto? $50.939,66')).toMatchObject({ amount: null, fractional: true });
+  });
+});

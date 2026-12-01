@@ -112,7 +112,8 @@ export class TransactionService {
     type: MovementType,
     amount: number,
     description: string,
-    categoryId: string | null = null
+    categoryId: string | null = null,
+    date?: string
   ): Promise<Transaction> {
     if (!accountId) {
       throw new Error('Selecciona una cuenta');
@@ -149,7 +150,7 @@ export class TransactionService {
       categoryId,
       type,
       amount,
-      date: now,
+      date: date ?? now,
       description: description.trim(),
       source: 'manual',
       externalId: null,
@@ -168,7 +169,8 @@ export class TransactionService {
     originId: string,
     destinationId: string,
     amount: number,
-    description: string
+    description: string,
+    date?: string
   ): Promise<[Transaction, Transaction]> {
     if (!originId || !destinationId || originId === destinationId) {
       throw new Error('Selecciona dos cuentas distintas');
@@ -195,7 +197,7 @@ export class TransactionService {
       categoryId: null,
       type: 'transfer_out',
       amount,
-      date: now,
+      date: date ?? now,
       description: description.trim(),
       source: 'manual',
       externalId: null,

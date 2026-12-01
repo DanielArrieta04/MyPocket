@@ -145,20 +145,22 @@ export class FinanceStore {
     type: MovementType,
     amount: number,
     description: string,
-    categoryId: string | null = null
+    categoryId: string | null = null,
+    date?: string
   ): Promise<Transaction> {
     const movement = await this.transactionService.create(
       accountId,
       type,
       amount,
       description,
-      categoryId
+      categoryId,
+      date
     );
 
     this._transactions.update(movements => [
       movement,
       ...movements
-    ]);
+    ].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)));
 
     return movement;
   }
@@ -167,12 +169,14 @@ export class FinanceStore {
     originId: string,
     destinationId: string,
     amount: number,
-    description: string
+    description: string,
+    date?: string
   ): Promise<Transaction> {
     const transfer = await this.transactionService.createTransfer(
-      originId, destinationId, amount, description
+      originId, destinationId, amount, description, date
     );
-    this._transactions.update(movements => [...transfer, ...movements]);
+    this._transactions.update(movements => [...transfer, ...movements]
+      .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)));
     return transfer[0];
   }
 

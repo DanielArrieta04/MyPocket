@@ -226,7 +226,8 @@
         <!-- REGISTRAR MOVIMIENTOS -->
         @if (dialog() === 'movement') {
         <section class="form-section">
-          <h2>{{ editing ? 'Editar movimiento' : 'Nuevo movimiento' }}</h2>
+          <h2 id="movement-form-title">{{ editing ? 'Editar movimiento' : receiptReview ? 'Revisar comprobante' : 'Nuevo movimiento' }}</h2>
+          @if (receiptReview) { <p role="status">{{ receiptHint }}</p> }
 
           @if (!editing && favorites().length) {
           <section aria-label="Gastos frecuentes">
@@ -245,7 +246,7 @@
           </section>
           }
 
-          <form class="movement-form" (ngSubmit)="createMovement()">
+          <form class="movement-form" aria-labelledby="movement-form-title" (ngSubmit)="createMovement()">
             <div class="amount-field">
               <label for="movement-amount">Importe · COP</label>
               <input
@@ -340,7 +341,7 @@
               [(ngModel)]="movementDescription"
             />
 
-            @if (editing) {
+            @if (editing || receiptReview) {
             <label for="movement-date">Fecha</label>
             <input id="movement-date" name="movementDate" type="date" [(ngModel)]="movementDate" required />
             }

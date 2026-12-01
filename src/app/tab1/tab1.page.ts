@@ -1,6 +1,6 @@
 
 import { CommonModule, formatDate } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -26,6 +26,7 @@ import type { ExpenseFavorite } from '../core/services/expense-favorite.service'
 import { MovementFeedbackService } from '../core/services/movement-feedback.service';
 import type { MovementFeedback } from '../core/services/movement-feedback.service';
 import { RecurringMovementService } from '../core/services/recurring-movement.service';
+import { parseReceipt, SharedReceiptService } from '../core/services/shared-receipt.service';
 import type { MovementType } from '../core/services/transaction.service';
 import { FinanceStore } from '../core/store/finance.store';
 
@@ -67,6 +68,7 @@ export class Tab1Page implements OnInit {
   private readonly budgetService = inject(BudgetService);
   private readonly favoriteService = inject(ExpenseFavoriteService);
   private readonly feedback = inject(MovementFeedbackService);
+  private readonly sharedReceipt = inject(SharedReceiptService);
   private readonly budgets = signal<MonthlyBudget[]>([]);
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly query = this.route ? toSignal(this.route.queryParamMap, {
@@ -179,7 +181,31 @@ export class Tab1Page implements OnInit {
   movementAmount: number | null = null;
   movementDescription = '';
   movementDate = '';
+  receiptReview = false;
+  receiptHint = '';
   editing: Transaction | null = null;
+
+  constructor() {
+    effect(() => {
+      if (this.historyOnly || this.loading() || this.dialog()) return;
+      const text = this.sharedReceipt.receipt();
+      if (text === null || !this.accounts().length) return;
+      this.sharedReceipt.clear();
+      const receipt = parseReceipt(text);
+      this.openNewMovement();
+      this.receiptReview = true;
+      this.movementType = receipt.type;
+      this.movementAmount = receipt.amount;
+      this.movementDate = receipt.date;
+      this.movementDescription = receipt.description;
+      this.selectedAccountId = this.accounts().find(account => /\bnequi\b/i.test(account.name))?.id ?? '';
+      this.receiptHint = receipt.fractional
+        ? 'El importe tiene centavos. MyPocket solo admite pesos enteros por ahora.'
+        : receipt.amount === null || !receipt.date
+          ? 'Completa los datos que faltan antes de guardar.'
+          : 'Revisa los datos del comprobante antes de guardar.';
+    });
+  }
   favoriteName = '';
   private favoriteMovement: Transaction | null = null;
 
@@ -233,7 +259,7 @@ export class Tab1Page implements OnInit {
 
   get budgetPreview(): { available: number; projected: number | null } | null {
     if (this.movementType !== 'expense' || !this.movementCategoryId) return null;
-    const month = this.editing
+    const month = this.editing || this.receiptReview
       ? this.movementDate.slice(0, 7)
       : formatDate(new Date(), 'yyyy-MM', 'en-US');
     const budget = this.budgets().find(item => item.month === month && item.categoryId === this.movementCategoryId);
@@ -324,6 +350,8 @@ export class Tab1Page implements OnInit {
   cancelEdit(): void {
     this.editing = null;
     this.movementDate = '';
+    this.receiptReview = false;
+    this.receiptHint = '';
     this.movementAmount = null;
     this.movementDescription = '';
     this.movementCategoryId = '';
@@ -409,6 +437,10 @@ export class Tab1Page implements OnInit {
 
   async createMovement(): Promise<void> {
     if (this.saving() || this.loading()) return;
+    if (this.receiptReview && !this.movementDate) {
+      this.error.set('Selecciona la fecha del movimiento.');
+      return;
+    }
 
     this.saving.set(true);
     this.error.set('');
@@ -433,7 +465,8 @@ export class Tab1Page implements OnInit {
           this.selectedAccountId,
           this.destinationAccountId,
           this.movementAmount ?? 0,
-          this.movementDescription
+          this.movementDescription,
+          this.receiptReview ? this.movementDate : undefined
         );
       } else {
         movement = await this.finance.addMovement(
@@ -441,7 +474,8 @@ export class Tab1Page implements OnInit {
           this.movementType,
           this.movementAmount ?? 0,
           this.movementDescription,
-          this.movementCategoryId || null
+          this.movementCategoryId || null,
+          this.receiptReview ? this.movementDate : undefined
         );
       }
 
