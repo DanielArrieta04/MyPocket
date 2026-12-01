@@ -19,6 +19,7 @@ import { addOutline, closeOutline, createOutline, star, starOutline, trashOutlin
 import type { Account, AccountType } from '../core/models/account.model';
 import { copCurrency } from '../core/models/currency';
 import type { Transaction } from '../core/models/transaction.model';
+import { BankAlertsService, type BankDraft } from '../core/services/bank-alerts.service';
 import { BudgetService } from '../core/services/budget.service';
 import type { MonthlyBudget } from '../core/services/budget.service';
 import { ExpenseFavoriteService } from '../core/services/expense-favorite.service';
@@ -69,6 +70,7 @@ export class Tab1Page implements OnInit {
   private readonly favoriteService = inject(ExpenseFavoriteService);
   private readonly feedback = inject(MovementFeedbackService);
   private readonly sharedReceipt = inject(SharedReceiptService);
+  readonly bankAlerts = inject(BankAlertsService);
   private readonly dialogClosing = signal(false);
   readonly pendingReceipt = this.sharedReceipt.receipt;
   private readonly budgets = signal<MonthlyBudget[]>([]);
@@ -93,6 +95,10 @@ export class Tab1Page implements OnInit {
   // Estado reactivo
   readonly accounts = this.finance.accounts;
   readonly transactions = this.finance.transactions;
+  readonly bankDrafts = computed(() => {
+    const saved = new Set(this.transactions().map(movement => movement.id));
+    return this.bankAlerts.drafts().filter(draft => !saved.has(draft.id));
+  });
   readonly transferDestinations = computed(() => {
     const destinations = new Map<string, string>();
     for (const movement of this.transactions()) {
@@ -185,6 +191,8 @@ export class Tab1Page implements OnInit {
   movementDate = '';
   receiptReview = false;
   receiptHint = '';
+  bankDraft: BankDraft | null = null;
+  bankAccountId = '';
   editing: Transaction | null = null;
 
   constructor() {
@@ -210,6 +218,61 @@ export class Tab1Page implements OnInit {
   }
   favoriteName = '';
   private favoriteMovement: Transaction | null = null;
+
+  reviewBankDraft(draft: BankDraft): void {
+    if (this.loading() || this.saving() || this.dialogClosing() || this.dialog()) return;
+    this.openNewMovement();
+    this.bankDraft = draft;
+    this.receiptReview = true;
+    this.movementType = draft.direction;
+    this.movementAmount = draft.amount;
+    this.movementDate = formatDate(draft.postedAt, 'yyyy-MM-dd', 'en-US');
+    this.bankAccountId = this.accounts().find(account => /\bnequi\b/i.test(account.name))?.id ?? '';
+    this.selectedAccountId = this.bankAccountId;
+    this.receiptHint = draft.amount === null
+      ? 'Este aviso de Nequi no trae el importe. Escríbelo antes de guardar.'
+      : 'Aviso de Nequi. Verifica la fecha y el tipo antes de guardar.';
+  }
+
+  changeMovementType(type: MovementType | 'transfer'): void {
+    const previous = this.movementType;
+    this.movementType = type;
+    this.movementCategoryId = '';
+    if (this.bankDraft?.direction !== 'income') return;
+    if (type === 'transfer') {
+      this.destinationAccountId = this.bankAccountId;
+      this.selectedAccountId = '';
+    } else if (previous === 'transfer') {
+      this.selectedAccountId = this.bankAccountId;
+      this.destinationAccountId = '';
+    }
+  }
+
+  get possibleBankDuplicate(): boolean {
+    const draft = this.bankDraft;
+    if (!draft) return false;
+    const accountId = this.movementType === 'transfer' && draft.direction === 'income'
+      ? this.destinationAccountId : this.selectedAccountId;
+    return this.transactions().some(movement =>
+      movement.accountId === accountId && movement.amount === this.movementAmount &&
+      (movement.type === draft.direction || movement.type === ('transfer_' + (draft.direction === 'income' ? 'in' : 'out'))) &&
+      formatDate(movement.date, 'yyyy-MM-dd', 'en-US') === this.movementDate
+    );
+  }
+
+  async dismissBankDraft(): Promise<void> {
+    if (!this.bankDraft || this.saving()) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      await this.bankAlerts.dismiss(this.bankDraft.id);
+      this.closeDialog();
+    } catch {
+      this.error.set('No se pudo quitar el aviso. Intenta de nuevo.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
 
   async toggleFavorite(movement: Transaction): Promise<void> {
     if (this.favoriteIds().has(movement.id)) {
@@ -342,6 +405,7 @@ export class Tab1Page implements OnInit {
   async ionViewWillEnter(): Promise<void> {
     void this.favoriteService.load().catch(() => {});
     if (this.historyOnly) return;
+    void this.bankAlerts.refresh();
     try {
       const rules = await this.recurring.getAll();
       const today = formatDate(new Date(), 'yyyy-MM-dd', 'en-US');
@@ -356,6 +420,8 @@ export class Tab1Page implements OnInit {
     this.movementDate = '';
     this.receiptReview = false;
     this.receiptHint = '';
+    this.bankDraft = null;
+    this.bankAccountId = '';
     this.movementAmount = null;
     this.movementDescription = '';
     this.movementCategoryId = '';
@@ -445,6 +511,9 @@ export class Tab1Page implements OnInit {
       this.error.set('Selecciona la fecha del movimiento.');
       return;
     }
+    if (this.possibleBankDuplicate && !window.confirm('Ya hay un movimiento del mismo importe en esa cuenta y fecha. ¿Guardar otro?')) return;
+
+    const bankDraftId = this.bankDraft?.id;
 
     this.saving.set(true);
     this.error.set('');
@@ -470,7 +539,8 @@ export class Tab1Page implements OnInit {
           this.destinationAccountId,
           this.movementAmount ?? 0,
           this.movementDescription,
-          this.receiptReview ? this.movementDate : undefined
+          this.receiptReview ? this.movementDate : undefined,
+          bankDraftId
         );
       } else {
         movement = await this.finance.addMovement(
@@ -479,7 +549,8 @@ export class Tab1Page implements OnInit {
           this.movementAmount ?? 0,
           this.movementDescription,
           this.movementCategoryId || null,
-          this.receiptReview ? this.movementDate : undefined
+          this.receiptReview ? this.movementDate : undefined,
+          bankDraftId
         );
       }
 
@@ -488,6 +559,11 @@ export class Tab1Page implements OnInit {
         : movement.description || (movement.type === 'expense' ? 'Gasto guardado' : 'Ingreso guardado');
       this.pendingFeedback = { id: movement.id, title, amount: movement.amount };
       this.closeDialog();
+      if (bankDraftId) {
+        await this.bankAlerts.dismiss(bankDraftId).catch(() => {
+          this.bankAlerts.error.set('Se guardó el movimiento. No se pudo quitar el aviso.');
+        });
+      }
     } catch (error) {
       this.error.set(
         error instanceof Error

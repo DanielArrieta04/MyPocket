@@ -146,7 +146,8 @@ export class FinanceStore {
     amount: number,
     description: string,
     categoryId: string | null = null,
-    date?: string
+    date?: string,
+    bankDraftId?: string
   ): Promise<Transaction> {
     const movement = await this.transactionService.create(
       accountId,
@@ -154,7 +155,8 @@ export class FinanceStore {
       amount,
       description,
       categoryId,
-      date
+      date,
+      bankDraftId
     );
 
     this._transactions.update(movements => [
@@ -170,10 +172,11 @@ export class FinanceStore {
     destinationId: string,
     amount: number,
     description: string,
-    date?: string
+    date?: string,
+    bankDraftId?: string
   ): Promise<Transaction> {
     const transfer = await this.transactionService.createTransfer(
-      originId, destinationId, amount, description, date
+      originId, destinationId, amount, description, date, bankDraftId
     );
     this._transactions.update(movements => [...transfer, ...movements]
       .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)));

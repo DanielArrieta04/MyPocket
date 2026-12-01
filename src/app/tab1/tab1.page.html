@@ -42,6 +42,34 @@
       >{{ pendingRecurring() }} {{ pendingRecurring() === 1 ? 'recurrente pendiente' : 'recurrentes pendientes' }}</a
     >
     } }
+    @if (!historyOnly && bankAlerts.supported) {
+    <section class="account-section" aria-labelledby="bank-drafts-title">
+      <div class="section-heading">
+        <h2 id="bank-drafts-title">Por revisar</h2>
+        <ion-button type="button" fill="clear" size="small" (click)="bankAlerts.openSettings()">
+          {{ bankAlerts.enabled() ? 'Permiso' : 'Activar detección' }}
+        </ion-button>
+      </div>
+      @if (!bankAlerts.enabled()) {
+      <p>Android pide acceso a notificaciones. MyPocket procesa solo avisos de Nequi compatibles.</p>
+      }
+      @if (bankAlerts.error()) {
+      <p role="alert">{{ bankAlerts.error() }}</p>
+      }
+      @for (draft of bankDrafts(); track draft.id) {
+      <div class="account-card">
+        <div>
+          <strong>{{ draft.direction === 'income' ? 'Envío recibido' : 'Envío realizado' }} · {{ draft.amount === null ? 'Importe pendiente' : formatMoney(draft.amount) }}</strong>
+          <small>Nequi · {{ draft.postedAt | date:'dd/MM HH:mm' }}</small>
+        </div>
+        <ion-button type="button" fill="clear" size="small" (click)="reviewBankDraft(draft)"
+          [attr.aria-label]="draft.amount === null ? 'Revisar aviso de Nequi con importe pendiente' : 'Revisar aviso de Nequi por ' + formatMoney(draft.amount)">Revisar</ion-button>
+      </div>
+      } @empty {
+      @if (bankAlerts.enabled()) { <p>No hay avisos pendientes.</p> }
+      }
+    </section>
+    }
     <!-- HISTORIAL -->
     <section class="account-section history-section">
       @if (!historyOnly) {
@@ -229,10 +257,13 @@
         <!-- REGISTRAR MOVIMIENTOS -->
         @if (dialog() === 'movement') {
         <section class="form-section">
-          <h2 id="movement-form-title">{{ editing ? 'Editar movimiento' : receiptReview ? 'Revisar comprobante' : 'Nuevo movimiento' }}</h2>
+          <h2 id="movement-form-title">{{ editing ? 'Editar movimiento' : bankDraft ? 'Revisar aviso' : receiptReview ? 'Revisar comprobante' : 'Nuevo movimiento' }}</h2>
           @if (receiptReview) { <p role="status">{{ receiptHint }}</p> }
+          @if (possibleBankDuplicate) {
+          <p role="status">Hay un movimiento por el mismo importe en esa cuenta y fecha.</p>
+          }
 
-          @if (!editing && favorites().length) {
+          @if (!editing && !bankDraft && favorites().length) {
           <section aria-label="Gastos frecuentes">
             <p class="favorite-heading">Gastos frecuentes</p>
             <div class="favorite-list">
@@ -269,9 +300,9 @@
             <select
               id="movement-type"
               name="movementType"
-              [(ngModel)]="movementType"
+              [ngModel]="movementType"
               [disabled]="!!editing"
-              (ngModelChange)="movementCategoryId = ''"
+              (ngModelChange)="changeMovementType($event)"
             >
               <option value="expense">Gasto</option>
               <option value="income">Ingreso</option>
@@ -357,6 +388,11 @@
               {{ saving() ? 'Guardando…' : editing ? 'Guardar cambios' : movementType === 'expense' ? 'Guardar gasto' :
               movementType === 'income' ? 'Guardar ingreso' : 'Guardar transferencia' }}
             </ion-button>
+            @if (bankDraft) {
+            <ion-button type="button" fill="clear" [disabled]="saving()" (click)="dismissBankDraft()">
+              {{ possibleBankDuplicate ? 'Ya lo registré' : 'Descartar aviso' }}
+            </ion-button>
+            }
             @if (editing) {
             <ion-button type="button" fill="clear" [disabled]="saving()" (click)="cancelEdit()"
               >Cancelar edición</ion-button

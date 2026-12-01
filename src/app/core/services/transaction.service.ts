@@ -113,7 +113,8 @@ export class TransactionService {
     amount: number,
     description: string,
     categoryId: string | null = null,
-    date?: string
+    date?: string,
+    bankDraftId?: string
   ): Promise<Transaction> {
     if (!accountId) {
       throw new Error('Selecciona una cuenta');
@@ -145,15 +146,15 @@ export class TransactionService {
     const now = new Date().toISOString();
 
     const transaction: Transaction = {
-      id: crypto.randomUUID(),
+      id: bankDraftId ?? crypto.randomUUID(),
       accountId,
       categoryId,
       type,
       amount,
       date: date ?? now,
       description: description.trim(),
-      source: 'manual',
-      externalId: null,
+      source: bankDraftId ? 'bank' : 'manual',
+      externalId: bankDraftId ?? null,
       transferId: null,
       createdAt: now
     };
@@ -170,7 +171,8 @@ export class TransactionService {
     destinationId: string,
     amount: number,
     description: string,
-    date?: string
+    date?: string,
+    bankDraftId?: string
   ): Promise<[Transaction, Transaction]> {
     if (!originId || !destinationId || originId === destinationId) {
       throw new Error('Selecciona dos cuentas distintas');
@@ -192,15 +194,15 @@ export class TransactionService {
 
     const now = new Date().toISOString();
     const outgoing: Transaction = {
-      id: crypto.randomUUID(),
+      id: bankDraftId ?? crypto.randomUUID(),
       accountId: originId,
       categoryId: null,
       type: 'transfer_out',
       amount,
       date: date ?? now,
       description: description.trim(),
-      source: 'manual',
-      externalId: null,
+      source: bankDraftId ? 'bank' : 'manual',
+      externalId: bankDraftId ?? null,
       transferId: crypto.randomUUID(),
       createdAt: now
     };
