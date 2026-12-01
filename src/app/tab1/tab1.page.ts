@@ -69,6 +69,8 @@ export class Tab1Page implements OnInit {
   private readonly favoriteService = inject(ExpenseFavoriteService);
   private readonly feedback = inject(MovementFeedbackService);
   private readonly sharedReceipt = inject(SharedReceiptService);
+  private readonly dialogClosing = signal(false);
+  readonly pendingReceipt = this.sharedReceipt.receipt;
   private readonly budgets = signal<MonthlyBudget[]>([]);
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly query = this.route ? toSignal(this.route.queryParamMap, {
@@ -187,7 +189,7 @@ export class Tab1Page implements OnInit {
 
   constructor() {
     effect(() => {
-      if (this.historyOnly || this.loading() || this.dialog()) return;
+      if (this.historyOnly || this.loading() || this.dialogClosing() || this.dialog()) return;
       const text = this.sharedReceipt.receipt();
       if (text === null || !this.accounts().length) return;
       this.sharedReceipt.clear();
@@ -322,13 +324,15 @@ export class Tab1Page implements OnInit {
   }
 
   closeDialog(): void {
+    this.dialogClosing.set(true);
     this.dialog.set(null);
-    this.favoriteMovement = null;
-    this.cancelEdit();
   }
 
   onDialogDismiss(): void {
-    this.closeDialog();
+    this.dialog.set(null);
+    this.favoriteMovement = null;
+    this.cancelEdit();
+    this.dialogClosing.set(false);
     if (this.pendingFeedback) {
       this.feedback.show(this.pendingFeedback);
       this.pendingFeedback = null;

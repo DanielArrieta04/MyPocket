@@ -1,6 +1,16 @@
 import { parseReceipt } from './shared-receipt.service';
 
 describe('parseReceipt', () => {
+  it('recovers a decimal comma read as a dot without changing digits', () => {
+    expect(parseReceipt('Envío recibido\n¿Cuánto?\n$ 35.000.00')).toMatchObject({
+      amount: 35000, fractional: false, type: 'income',
+    });
+    expect(parseReceipt('Pago realizado\nValor de venta\n$ 35.000.66')).toMatchObject({
+      amount: null, fractional: true,
+    });
+    expect(parseReceipt('Pago realizado\nValor de venta\n$ 35.00.000').amount).toBeNull();
+  });
+
   it('reads a card receipt with a Colombian amount', () => {
     expect(parseReceipt('Pago Tarjeta Nequi\n¿Cuánto?\n$ 35.000,00\n¿A dónde llegó la plata?\nComercio de prueba\nFecha\n30 de noviembre de 2026')).toEqual({
       amount: 35000, fractional: false, date: '2026-11-30', description: 'Comercio de prueba', type: 'expense',
@@ -19,6 +29,18 @@ describe('parseReceipt', () => {
       amount: 374555, fractional: false, date: '2026-11-28', description: 'Comercio de prueba', type: 'expense',
     });
     expect(parseReceipt(qr + '\nPropina\n$ 5.000').amount).toBeNull();
+  });
+
+  it('reads a QR amount when recognition splits the label, currency, and cents', () => {
+    expect(parseReceipt('Pago realizado\nValor de\nventa\n$\n374 555\n,00').amount).toBe(374555);
+    expect(parseReceipt('Pago realizado\nValor de venta S 374.555\n,66')).toMatchObject({
+      amount: null, fractional: true,
+    });
+  });
+
+  it('reads the currency amount across one stray OCR line without crossing a reference', () => {
+    expect(parseReceipt('Pago realizado\nValor de venta\nVIGILADO\n$374.555,00\nReferencia\nM123').amount).toBe(374555);
+    expect(parseReceipt('Pago realizado\nValor de venta\nReferencia\n$374.555,00').amount).toBeNull();
   });
 
   it('reads a received transfer and tolerates amount spacing from OCR', () => {

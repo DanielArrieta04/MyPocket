@@ -223,6 +223,9 @@
         @if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
         }
+        @if (!historyOnly && pendingReceipt() !== null) {
+        <p role="status">Llegó otro comprobante. Se abrirá cuando cierres esta revisión.</p>
+        }
         <!-- REGISTRAR MOVIMIENTOS -->
         @if (dialog() === 'movement') {
         <section class="form-section">

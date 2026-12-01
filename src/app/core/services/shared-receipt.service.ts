@@ -14,14 +14,16 @@ const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 
 const totalLabel = /^(?:total(?:\s+(?:pagado|del pago|enviado|recibido|a pagar))?|valor total|monto total)\b\s*[:?]?\s*/i;
 const saleLabel = /^valor\s+de\s+(?:la\s+)?venta\b\s*[:?]?\s*/i;
 const amountLabel = /^(?:cuanto(?:\s+(?:pagaste|enviaste|recibiste))?|(?:monto|valor)(?:\s+(?:pagado|enviado|recibido|de la transferencia|del movimiento|del pago))?)\b\s*[:?]?\s*/i;
-const amountField = /^(?:COP\s*)?\$?\s*(\d+(?:\s*[.,]\s*\d+)*)(?:\s*COP)?$/i;
+const amountField = /^(?:COP\s*)?[$S§]?\s*(\d+(?:(?:\s*[.,]\s*|\s+(?=\d{3}\b))\d+)*)(?:\s*COP)?$/i;
 
 function readAmount(text: string): { amount: number; fractional: boolean } | null {
-  const token = amountField.exec(text)?.[1].replace(/\s/g, '');
+  const token = amountField.exec(text)?.[1].replace(/(\d)\s+(?=\d{3}\b)/g, '$1.').replace(/\s/g, '');
   if (!token) return null;
   const colombian = /^(\d+|\d{1,3}(?:\.\d{3})+)(?:,(\d{2}))?$/.exec(token);
   const english = /^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{2}))?$/.exec(token);
-  const match = colombian ?? english;
+  // OCR can read the decimal comma as a second dot in a Colombian amount.
+  const ocrDecimalDot = /^(\d{1,3}(?:\.\d{3})+)\.(\d{2})$/.exec(token);
+  const match = colombian ?? english ?? ocrDecimalDot;
   if (!match) return null;
   const amount = Number(match[1].replace(/[.,]/g, ''));
   return Number.isSafeInteger(amount) && amount > 0
@@ -35,7 +37,20 @@ function receiptAmount(lines: string[]): ReturnType<typeof readAmount> {
     const candidates = lines.flatMap((line, index) => {
       if (!label.test(line)) return [];
       const tail = line.replace(label, '');
-      const value = readAmount(tail || lines[index + 1] || '');
+      const following = lines[index + 1] ?? '';
+      const afterFollowing = lines[index + 2] ?? '';
+      // The receipt background can be recognized as a stray line between label and value.
+      const strayLine = following && !/[\d$]/.test(following) &&
+        !/^(?:fecha|referencia|llave|banco|numero|saldo|propina|subtotal|comision|impuesto|para|de|valor|monto|total|cuanto)\b/i.test(following);
+      const separated = !tail && strayLine && /^(?:COP\s*)?\$\s*\d/i.test(afterFollowing);
+      const firstIndex = tail ? index : index + (separated ? 2 : 1);
+      let field = tail || lines[firstIndex] || '';
+      let next = firstIndex + 1;
+      if (/^(?:COP\s*)?[$S§]?$/i.test(field) && field) {
+        field += ' ' + (lines[next++] || '');
+      }
+      if (/^[.,]\s*\d{2}$/.test(lines[next] ?? '')) field += lines[next];
+      const value = readAmount(field);
       return value ? [value] : [];
     });
     if (candidates.length) {
@@ -62,7 +77,8 @@ export function parseReceipt(text: string): {
   type: 'income' | 'expense';
 } {
   const clean = text.normalize('NFD').replace(/\p{Diacritic}|[¿¡]/gu, '');
-  const lines = clean.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const lines = clean.replace(/^(valor(?:[^\S\r\n]+de)?)\s*\r?\n\s*((?:de\s+)?(?:la\s+)?venta\b)/gim, '$1 $2')
+    .split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const money = receiptAmount(lines);
   const namedDate = clean.toLowerCase().match(/\b(\d{1,2})\s+de\s+([a-z]+)\s+de\s+(\d{4})\b/);
   const numericDate = clean.match(/\bfecha\b\s*[:\n]?\s*(\d{1,2})\s*[/.-]\s*(\d{1,2})\s*[/.-]\s*(\d{4})\b/i);
