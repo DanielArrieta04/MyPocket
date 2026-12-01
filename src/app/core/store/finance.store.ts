@@ -173,10 +173,11 @@ export class FinanceStore {
     amount: number,
     description: string,
     date?: string,
-    bankDraftId?: string
+    bankDraftId?: string,
+    receivingDraftId?: string
   ): Promise<Transaction> {
     const transfer = await this.transactionService.createTransfer(
-      originId, destinationId, amount, description, date, bankDraftId
+      originId, destinationId, amount, description, date, bankDraftId, receivingDraftId
     );
     this._transactions.update(movements => [...transfer, ...movements]
       .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)));

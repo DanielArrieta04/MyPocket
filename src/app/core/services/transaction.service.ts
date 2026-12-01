@@ -172,7 +172,8 @@ export class TransactionService {
     amount: number,
     description: string,
     date?: string,
-    bankDraftId?: string
+    bankDraftId?: string,
+    receivingDraftId?: string
   ): Promise<[Transaction, Transaction]> {
     if (!originId || !destinationId || originId === destinationId) {
       throw new Error('Selecciona dos cuentas distintas');
@@ -208,7 +209,8 @@ export class TransactionService {
     };
     const incoming: Transaction = {
       ...outgoing,
-      id: crypto.randomUUID(),
+      id: receivingDraftId ?? crypto.randomUUID(),
+      externalId: receivingDraftId ?? outgoing.externalId,
       accountId: destinationId,
       type: 'transfer_in'
     };

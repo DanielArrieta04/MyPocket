@@ -51,20 +51,33 @@
         </ion-button>
       </div>
       @if (!bankAlerts.enabled()) {
-      <p>Android pide acceso a notificaciones. MyPocket procesa solo avisos de Nequi compatibles.</p>
+      <p>Android pide acceso a notificaciones. MyPocket procesa avisos compatibles de Nequi y Nu.</p>
       }
       @if (bankAlerts.error()) {
       <p role="alert">{{ bankAlerts.error() }}</p>
       }
-      @for (draft of bankDrafts(); track draft.id) {
+      @for (draft of bankReviewRows(); track draft.id) {
+      @if (suggestedTransfers().get(draft.id); as outgoing) {
+      <div class="account-card">
+        <div>
+          <strong>Posible transferencia · {{ formatMoney(draft.amount ?? 0) }}</strong>
+          <small>Nequi → Nu · {{ draft.postedAt | date:'dd/MM HH:mm' }}</small>
+        </div>
+        <div>
+          <ion-button type="button" fill="clear" size="small" (click)="reviewBankDraft(draft, outgoing)">Revisar</ion-button>
+          <ion-button type="button" fill="clear" size="small" (click)="separateBankDrafts(draft)">Ver por separado</ion-button>
+        </div>
+      </div>
+      } @else {
       <div class="account-card">
         <div>
           <strong>{{ draft.direction === 'income' ? 'Envío recibido' : 'Envío realizado' }} · {{ draft.amount === null ? 'Importe pendiente' : formatMoney(draft.amount) }}</strong>
-          <small>Nequi · {{ draft.postedAt | date:'dd/MM HH:mm' }}</small>
+          <small>{{ draft.bank ?? 'Nequi' }} · {{ draft.postedAt | date:'dd/MM HH:mm' }}</small>
         </div>
         <ion-button type="button" fill="clear" size="small" (click)="reviewBankDraft(draft)"
-          [attr.aria-label]="draft.amount === null ? 'Revisar aviso de Nequi con importe pendiente' : 'Revisar aviso de Nequi por ' + formatMoney(draft.amount)">Revisar</ion-button>
+          [attr.aria-label]="'Revisar aviso de ' + (draft.bank ?? 'Nequi') + ' · ' + (draft.amount === null ? 'importe pendiente' : formatMoney(draft.amount))">Revisar</ion-button>
       </div>
+      }
       } @empty {
       @if (bankAlerts.enabled()) { <p>No hay avisos pendientes.</p> }
       }
@@ -351,6 +364,7 @@
               (ngModelChange)="destinationAccountId = $event === destinationAccountId ? '' : destinationAccountId"
               required
             >
+              <option value="" disabled>Selecciona una cuenta</option>
               @for (account of accounts(); track account.id) {
               <option [value]="account.id">{{ account.name }}</option>
               }

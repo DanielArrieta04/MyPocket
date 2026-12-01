@@ -19,7 +19,7 @@ import { addOutline, closeOutline, createOutline, star, starOutline, trashOutlin
 import type { Account, AccountType } from '../core/models/account.model';
 import { copCurrency } from '../core/models/currency';
 import type { Transaction } from '../core/models/transaction.model';
-import { BankAlertsService, type BankDraft } from '../core/services/bank-alerts.service';
+import { BankAlertsService, suggestNequiToNu, type BankDraft } from '../core/services/bank-alerts.service';
 import { BudgetService } from '../core/services/budget.service';
 import type { MonthlyBudget } from '../core/services/budget.service';
 import { ExpenseFavoriteService } from '../core/services/expense-favorite.service';
@@ -98,6 +98,17 @@ export class Tab1Page implements OnInit {
   readonly bankDrafts = computed(() => {
     const saved = new Set(this.transactions().map(movement => movement.id));
     return this.bankAlerts.drafts().filter(draft => !saved.has(draft.id));
+  });
+  private readonly separatedTransfers = signal(new Set<string>());
+  readonly suggestedTransfers = computed(() => {
+    const suggestions = suggestNequiToNu(this.bankDrafts());
+    for (const id of this.separatedTransfers()) suggestions.delete(id);
+    return suggestions;
+  });
+  readonly bankReviewRows = computed(() => {
+    const suggestions = this.suggestedTransfers();
+    const groupedOutgoing = new Set(Array.from(suggestions.values(), draft => draft.id));
+    return this.bankDrafts().filter(draft => !groupedOutgoing.has(draft.id));
   });
   readonly transferDestinations = computed(() => {
     const destinations = new Map<string, string>();
@@ -193,6 +204,7 @@ export class Tab1Page implements OnInit {
   receiptHint = '';
   bankDraft: BankDraft | null = null;
   bankAccountId = '';
+  private pairedBankDraft: BankDraft | null = null;
   editing: Transaction | null = null;
 
   constructor() {
@@ -219,7 +231,13 @@ export class Tab1Page implements OnInit {
   favoriteName = '';
   private favoriteMovement: Transaction | null = null;
 
-  reviewBankDraft(draft: BankDraft): void {
+  private accountForBank(bank: 'Nequi' | 'Nu'): string {
+    const match = bank === 'Nequi' ? /\bnequi\b/i : /\bnu\b/i;
+    const accounts = this.accounts().filter(account => match.test(account.name));
+    return accounts.length === 1 ? accounts[0].id : '';
+  }
+
+  reviewBankDraft(draft: BankDraft, pair?: BankDraft): void {
     if (this.loading() || this.saving() || this.dialogClosing() || this.dialog()) return;
     this.openNewMovement();
     this.bankDraft = draft;
@@ -227,11 +245,18 @@ export class Tab1Page implements OnInit {
     this.movementType = draft.direction;
     this.movementAmount = draft.amount;
     this.movementDate = formatDate(draft.postedAt, 'yyyy-MM-dd', 'en-US');
-    this.bankAccountId = this.accounts().find(account => /\bnequi\b/i.test(account.name))?.id ?? '';
+    const bank = draft.bank ?? 'Nequi';
+    this.bankAccountId = this.accountForBank(bank);
     this.selectedAccountId = this.bankAccountId;
     this.receiptHint = draft.amount === null
-      ? 'Este aviso de Nequi no trae el importe. Escríbelo antes de guardar.'
-      : 'Aviso de Nequi. Verifica la fecha y el tipo antes de guardar.';
+      ? 'Este aviso no trae el importe. Escríbelo antes de guardar.'
+      : 'Aviso de ' + bank + '. Verifica la fecha y el tipo antes de guardar.';
+    if (pair) {
+      this.pairedBankDraft = pair;
+      this.changeMovementType('transfer');
+      this.selectedAccountId = this.accountForBank('Nequi');
+      this.receiptHint = 'Nequi reportó una salida y Nu una entrada por el mismo importe. Confirma si moviste plata entre tus cuentas.';
+    }
   }
 
   changeMovementType(type: MovementType | 'transfer'): void {
@@ -246,6 +271,10 @@ export class Tab1Page implements OnInit {
       this.selectedAccountId = this.bankAccountId;
       this.destinationAccountId = '';
     }
+  }
+
+  separateBankDrafts(draft: BankDraft): void {
+    this.separatedTransfers.update(ids => new Set([...ids, draft.id]));
   }
 
   get possibleBankDuplicate(): boolean {
@@ -421,6 +450,7 @@ export class Tab1Page implements OnInit {
     this.receiptReview = false;
     this.receiptHint = '';
     this.bankDraft = null;
+    this.pairedBankDraft = null;
     this.bankAccountId = '';
     this.movementAmount = null;
     this.movementDescription = '';
@@ -514,6 +544,16 @@ export class Tab1Page implements OnInit {
     if (this.possibleBankDuplicate && !window.confirm('Ya hay un movimiento del mismo importe en esa cuenta y fecha. ¿Guardar otro?')) return;
 
     const bankDraftId = this.bankDraft?.id;
+    const pair = this.pairedBankDraft;
+    const pairedTransfer = pair && bankDraftId &&
+      this.suggestedTransfers().get(bankDraftId)?.id === pair.id &&
+      this.movementType === 'transfer' && this.movementAmount === pair.amount &&
+      !!this.selectedAccountId && !!this.destinationAccountId &&
+      this.selectedAccountId !== this.destinationAccountId;
+    if (pair && this.movementType === 'transfer' && !pairedTransfer) {
+      this.error.set('Cambió la coincidencia o los datos de la transferencia. Cierra el aviso y revisa los movimientos por separado.');
+      return;
+    }
 
     this.saving.set(true);
     this.error.set('');
@@ -540,7 +580,8 @@ export class Tab1Page implements OnInit {
           this.movementAmount ?? 0,
           this.movementDescription,
           this.receiptReview ? this.movementDate : undefined,
-          bankDraftId
+          pairedTransfer ? pair.id : bankDraftId,
+          pairedTransfer ? bankDraftId : undefined
         );
       } else {
         movement = await this.finance.addMovement(
@@ -560,9 +601,11 @@ export class Tab1Page implements OnInit {
       this.pendingFeedback = { id: movement.id, title, amount: movement.amount };
       this.closeDialog();
       if (bankDraftId) {
-        await this.bankAlerts.dismiss(bankDraftId).catch(() => {
+        const ids = pairedTransfer ? [bankDraftId, pair.id] : [bankDraftId];
+        const results = await Promise.allSettled(ids.map(id => this.bankAlerts.dismiss(id)));
+        if (results.some(result => result.status === 'rejected')) {
           this.bankAlerts.error.set('Se guardó el movimiento. No se pudo quitar el aviso.');
-        });
+        }
       }
     } catch (error) {
       this.error.set(

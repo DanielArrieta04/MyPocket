@@ -1,8 +1,10 @@
 package com.mypocket.app;
 
 import android.content.Intent;
+import android.content.ComponentName;
 import android.content.SharedPreferences;
 import android.provider.Settings;
+import android.service.notification.NotificationListenerService;
 import androidx.core.app.NotificationManagerCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -24,6 +26,9 @@ public class BankAlertsPlugin extends Plugin {
 
     @Override
     protected void handleOnResume() {
+        if (listenerEnabled() && !BankAlertListener.connected) {
+            NotificationListenerService.requestRebind(new ComponentName(getContext(), BankAlertListener.class));
+        }
         notifyListeners("changed", new JSObject());
     }
 
@@ -35,14 +40,17 @@ public class BankAlertsPlugin extends Plugin {
     @PluginMethod
     public void status(PluginCall call) {
         JSObject result = new JSObject();
-        result.put("enabled", NotificationManagerCompat.getEnabledListenerPackages(getContext())
-            .contains(getContext().getPackageName()));
+        result.put("enabled", listenerEnabled());
         try {
             result.put("drafts", BankAlertListener.pending(getContext()));
             call.resolve(result);
         } catch (JSONException error) {
             call.reject("No se pudieron leer los avisos.");
         }
+    }
+
+    private boolean listenerEnabled() {
+        return NotificationManagerCompat.getEnabledListenerPackages(getContext()).contains(getContext().getPackageName());
     }
 
     @PluginMethod

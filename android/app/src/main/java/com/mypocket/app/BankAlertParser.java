@@ -11,8 +11,15 @@ final class BankAlertParser {
 
     private static final Pattern NEQUI_SENT_TITLE = Pattern.compile("^Tu plata llegó con éxito(?:\\s+💜)?$", Pattern.CASE_INSENSITIVE);
     private static final Pattern NEQUI_SENT_BODY = Pattern.compile("^Envío exitoso, la plata ya está en el Nequi destino\\..*$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern NU_RECEIVED = Pattern.compile("^Recibiste \\$?\\s*" + MONEY + " en tu cuenta$", Pattern.CASE_INSENSITIVE);
 
     record Draft(String direction, Long amount) {}
+
+    static Draft parseNu(String title, String message) {
+        Matcher match = NU_RECEIVED.matcher(title);
+        if (!match.matches() || !message.trim().startsWith("Te llegó dinero de ")) return null;
+        return withAmount("income", match.group(1));
+    }
 
     static Draft parse(String title, String message) {
         String body = message.replaceAll("[\\s\\u00a0\\u202f]+", " ").trim();
@@ -33,7 +40,11 @@ final class BankAlertParser {
         }
         Matcher match = pattern.matcher(body);
         if (!match.matches()) return null;
-        String[] parts = match.group(1).replace(".", "").split(",");
+        return withAmount(direction, match.group(1));
+    }
+
+    private static Draft withAmount(String direction, String value) {
+        String[] parts = value.replace(".", "").split(",");
         if (parts.length == 2 && !parts[1].equals("00")) return null;
         try {
             long amount = Long.parseLong(parts[0]);

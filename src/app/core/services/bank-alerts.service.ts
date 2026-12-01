@@ -6,6 +6,26 @@ export interface BankDraft {
   amount: number | null;
   direction: 'income' | 'expense';
   postedAt: number;
+  bank?: 'Nequi' | 'Nu';
+}
+
+const TRANSFER_WINDOW = 2 * 60 * 1000;
+
+export function suggestNequiToNu(drafts: BankDraft[]): Map<string, BankDraft> {
+  const incoming = drafts.filter(draft => draft.bank === 'Nu' && draft.direction === 'income');
+  const outgoing = drafts.filter(draft => (draft.bank ?? 'Nequi') === 'Nequi' && draft.direction === 'expense');
+  const matches = (from: BankDraft, to: BankDraft) =>
+    from.amount !== null && from.amount === to.amount &&
+    Math.abs(from.postedAt - to.postedAt) <= TRANSFER_WINDOW;
+
+  const suggestions = new Map<string, BankDraft>();
+  for (const to of incoming) {
+    const candidates = outgoing.filter(from => matches(from, to));
+    if (candidates.length !== 1) continue;
+    const [from] = candidates;
+    if (incoming.filter(draft => matches(from, draft)).length === 1) suggestions.set(to.id, from);
+  }
+  return suggestions;
 }
 
 const plugin = registerPlugin<{
