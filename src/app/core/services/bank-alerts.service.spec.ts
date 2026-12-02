@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { suggestNequiToNu, type BankDraft } from './bank-alerts.service';
+import { mayBeFromDavivienda, suggestNequiToNu, type BankDraft } from './bank-alerts.service';
 
 describe('suggestNequiToNu', () => {
   const from: BankDraft = { id: 'out', amount: 11000, direction: 'expense', postedAt: 1000 };
@@ -18,5 +18,22 @@ describe('suggestNequiToNu', () => {
     expect(suggestNequiToNu([from, { ...to, postedAt: from.postedAt + 120001 }]).size).toBe(0);
     expect(suggestNequiToNu([{ ...from, amount: null }, to]).size).toBe(0);
     expect(suggestNequiToNu([from, { ...to, bank: 'Nequi' }]).size).toBe(0);
+  });
+});
+
+describe('Davivienda login hint', () => {
+  const login = 1000;
+  const incoming: BankDraft = {
+    id: 'incoming', bank: 'Nequi', breb: true, direction: 'income', amount: 1000, postedAt: login + 89_000,
+  };
+
+  it('suggests reviewing an actual incoming payment shortly after login', () => {
+    expect(mayBeFromDavivienda(incoming, login)).toBe(true);
+  });
+
+  it('ignores earlier or late entries and entries without an amount', () => {
+    expect(mayBeFromDavivienda({ ...incoming, postedAt: login - 1 }, login)).toBe(false);
+    expect(mayBeFromDavivienda({ ...incoming, postedAt: login + 180_001 }, login)).toBe(false);
+    expect(mayBeFromDavivienda({ ...incoming, amount: null }, login)).toBe(false);
   });
 });

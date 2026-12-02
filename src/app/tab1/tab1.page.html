@@ -47,11 +47,15 @@
       <div class="section-heading">
         <h2 id="bank-drafts-title">Por revisar</h2>
         <ion-button type="button" fill="clear" size="small" (click)="bankAlerts.openSettings()">
-          {{ bankAlerts.enabled() ? 'Permiso' : 'Activar detección' }}
+          {{ bankAlerts.enabled() ? 'Gestionar avisos' : 'Activar avisos' }}
         </ion-button>
       </div>
+      <ion-button type="button" fill="outline" size="small" (click)="sharedReceipt.pickImages()">Elegir fotos</ion-button>
+      @if (sharedReceipt.pickerError()) {
+      <p role="alert">{{ sharedReceipt.pickerError() }}</p>
+      }
       @if (!bankAlerts.enabled()) {
-      <p>Android pide acceso a notificaciones. MyPocket procesa avisos compatibles de Nequi, Nu y Davivienda.</p>
+      <p>Los avisos son opcionales. Puedes compartir comprobantes sin activar el acceso a notificaciones.</p>
       }
       @if (bankAlerts.error()) {
       <p role="alert">{{ bankAlerts.error() }}</p>
@@ -283,8 +287,8 @@
         <section class="form-section">
           <h2 id="movement-form-title">{{ editing ? 'Editar movimiento' : bankDraft ? 'Revisar aviso' : receiptReview ? 'Revisar comprobante' : 'Nuevo movimiento' }}</h2>
           @if (receiptReview) { <p role="status">{{ receiptHint }}</p> }
-          @if (receiptDestinationAccountId && selectedAccountId !== receiptDestinationAccountId && movementType !== 'transfer') {
-          <ion-button type="button" fill="outline" size="small" (click)="useReceiptDestination()">Fue a mi Nequi</ion-button>
+          @if (receiptReview && !editing && accounts().length > 1 && movementType !== 'transfer') {
+          <ion-button type="button" fill="outline" size="small" (click)="useReceiptDestination()">Fue entre mis cuentas</ion-button>
           }
           @for (candidate of receiptCandidates; track candidate.id) {
           <ion-button type="button" fill="outline" size="small" (click)="linkReceiptToDraft(candidate)">
@@ -413,6 +417,15 @@
             <input id="movement-date" name="movementDate" type="date" [(ngModel)]="movementDate" required />
             <label for="movement-time">Hora</label>
             <input id="movement-time" name="movementTime" type="time" step="1" [(ngModel)]="movementTime" />
+            }
+            @if (receiptIncomingCandidates.length || receiptIncomingId) {
+            <label for="receipt-incoming">Aviso de entrada en Nequi</label>
+            <select id="receipt-incoming" name="receiptIncoming" [(ngModel)]="receiptIncomingId">
+              <option value="">Guardar sin vincular un aviso</option>
+              @for (candidate of receiptIncomingCandidates; track candidate.id) {
+              <option [value]="candidate.id">Vincular el abono de las {{ candidate.postedAt | date:'HH:mm:ss' }}</option>
+              }
+            </select>
             }
 
             <ion-button

@@ -69,7 +69,7 @@ export class Tab1Page implements OnInit {
   private readonly budgetService = inject(BudgetService);
   private readonly favoriteService = inject(ExpenseFavoriteService);
   private readonly feedback = inject(MovementFeedbackService);
-  private readonly sharedReceipt = inject(SharedReceiptService);
+  readonly sharedReceipt = inject(SharedReceiptService);
   readonly bankAlerts = inject(BankAlertsService);
   private readonly dialogClosing = signal(false);
   readonly pendingReceipt = this.sharedReceipt.receipt;
@@ -213,6 +213,7 @@ export class Tab1Page implements OnInit {
   movementTime = '';
   private sharedImageReview = false;
   receiptDestinationAccountId = '';
+  receiptIncomingId = '';
   receiptReview = false;
   receiptHint = '';
   bankDraft: BankDraft | null = null;
@@ -249,9 +250,22 @@ export class Tab1Page implements OnInit {
   }
 
   useReceiptDestination(): void {
-    if (!this.receiptDestinationAccountId) return;
+    if (!this.receiptReview || this.accounts().length < 2) return;
     this.changeMovementType('transfer');
-    this.destinationAccountId = this.receiptDestinationAccountId;
+    if (this.receiptDestinationAccountId && this.receiptDestinationAccountId !== this.selectedAccountId) {
+      this.destinationAccountId = this.receiptDestinationAccountId;
+    }
+  }
+
+  get receiptIncomingCandidates(): BankDraft[] {
+    if (!this.sharedImageReview || this.movementType !== 'transfer' ||
+      this.destinationAccountId !== this.accountForBank('Nequi') || !this.destinationAccountId ||
+      !this.movementAmount || !this.movementDate || !this.movementTime) return [];
+    const receiptAt = new Date(this.movementDate + 'T' + this.movementTime).getTime();
+    return this.bankDrafts().filter(draft =>
+      (draft.bank ?? 'Nequi') === 'Nequi' && draft.direction === 'income' &&
+      draft.amount === this.movementAmount && Math.abs(draft.postedAt - receiptAt) <= 2 * 60 * 1000
+    );
   }
 
   get receiptCandidates(): BankDraft[] {
@@ -517,6 +531,7 @@ export class Tab1Page implements OnInit {
     this.movementTime = '';
     this.sharedImageReview = false;
     this.receiptDestinationAccountId = '';
+    this.receiptIncomingId = '';
     this.receiptReview = false;
     this.receiptHint = '';
     this.bankDraft = null;
@@ -614,6 +629,11 @@ export class Tab1Page implements OnInit {
     if (this.possibleBankDuplicate && !window.confirm('Hay un movimiento similar. ¿Guardar este como un movimiento distinto?')) return;
 
     const bankDraftId = this.bankDraft?.id;
+    const receiptIncomingId = this.receiptIncomingId || undefined;
+    if (receiptIncomingId && !this.receiptIncomingCandidates.some(draft => draft.id === receiptIncomingId)) {
+      this.error.set('El aviso vinculado ya no coincide. Revisa la selección antes de guardar.');
+      return;
+    }
     const pair = this.pairedBankDraft;
     const pairedTransfer = pair && bankDraftId &&
       this.suggestedTransfers().get(bankDraftId)?.id === pair.id &&
@@ -653,7 +673,7 @@ export class Tab1Page implements OnInit {
           this.movementDescription,
           date,
           pairedTransfer ? pair.id : bankDraftId,
-          pairedTransfer ? bankDraftId : undefined
+          pairedTransfer ? bankDraftId : receiptIncomingId
         );
       } else {
         movement = await this.finance.addMovement(
@@ -672,8 +692,9 @@ export class Tab1Page implements OnInit {
         : movement.description || (movement.type === 'expense' ? 'Gasto guardado' : 'Ingreso guardado');
       this.pendingFeedback = { id: movement.id, title, amount: movement.amount };
       this.closeDialog();
-      if (bankDraftId) {
-        const ids = pairedTransfer ? [bankDraftId, pair.id] : [bankDraftId];
+      const ids = [bankDraftId, pairedTransfer ? pair.id : receiptIncomingId]
+        .filter((id): id is string => !!id);
+      if (ids.length) {
         const results = await Promise.allSettled(ids.map(id => this.bankAlerts.dismiss(id)));
         if (results.some(result => result.status === 'rejected')) {
           this.bankAlerts.error.set('Se guardó el movimiento. No se pudo quitar el aviso.');

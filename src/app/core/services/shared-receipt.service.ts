@@ -9,6 +9,7 @@ interface SharedReceipt {
 }
 
 interface SharedReceiptPlugin {
+  pickImages(): Promise<void>;
   addListener(event: 'receipt', callback: (result: SharedReceipt) => void): Promise<PluginListenerHandle>;
 }
 
@@ -123,6 +124,16 @@ export class SharedReceiptService {
   private readonly router = inject(Router);
   private readonly pending = signal<SharedReceipt[]>([]);
   readonly receipt = computed(() => this.pending()[0] ?? null);
+  readonly pickerError = signal('');
+
+  async pickImages(): Promise<void> {
+    this.pickerError.set('');
+    try {
+      await plugin.pickImages();
+    } catch {
+      this.pickerError.set('No se pudo abrir el selector de fotos.');
+    }
+  }
 
   constructor() {
     if (Capacitor.getPlatform() !== 'android') return;
