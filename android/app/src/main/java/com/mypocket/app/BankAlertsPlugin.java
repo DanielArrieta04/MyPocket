@@ -16,7 +16,9 @@ import org.json.JSONException;
 @CapacitorPlugin(name = "BankAlerts")
 public class BankAlertsPlugin extends Plugin {
     private final SharedPreferences.OnSharedPreferenceChangeListener changes = (prefs, key) -> {
-        if (key != null && key.startsWith("draft:")) notifyListeners("changed", new JSObject());
+        if (key != null && (key.startsWith("draft:") || key.equals(BankAlertListener.DAVIVIENDA_LOGIN))) {
+            notifyListeners("changed", new JSObject());
+        }
     };
 
     @Override
@@ -41,6 +43,7 @@ public class BankAlertsPlugin extends Plugin {
     public void status(PluginCall call) {
         JSObject result = new JSObject();
         result.put("enabled", listenerEnabled());
+        result.put("daviviendaLoginAt", BankAlertListener.prefs(getContext()).getLong(BankAlertListener.DAVIVIENDA_LOGIN, 0));
         try {
             result.put("drafts", BankAlertListener.pending(getContext()));
             call.resolve(result);

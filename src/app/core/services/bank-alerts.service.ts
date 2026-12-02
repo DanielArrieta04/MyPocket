@@ -6,7 +6,16 @@ export interface BankDraft {
   amount: number | null;
   direction: 'income' | 'expense';
   postedAt: number;
-  bank?: 'Nequi' | 'Nu';
+  bank?: 'Nequi' | 'Nu' | 'Davivienda';
+  description?: string;
+  displayedAmount?: string;
+  breb?: boolean;
+}
+
+export function mayBeFromDavivienda(draft: BankDraft, loginAt: number): boolean {
+  const elapsed = draft.postedAt - loginAt;
+  return loginAt > 0 && draft.direction === 'income' && draft.amount !== null &&
+    (draft.breb === true || draft.bank === 'Nu') && elapsed >= 0 && elapsed <= 3 * 60 * 1000;
 }
 
 const TRANSFER_WINDOW = 2 * 60 * 1000;
@@ -29,7 +38,7 @@ export function suggestNequiToNu(drafts: BankDraft[]): Map<string, BankDraft> {
 }
 
 const plugin = registerPlugin<{
-  status(): Promise<{ enabled: boolean; drafts: BankDraft[] }>;
+  status(): Promise<{ enabled: boolean; drafts: BankDraft[]; daviviendaLoginAt: number }>;
   openSettings(): Promise<void>;
   dismiss(options: { id: string }): Promise<void>;
   addListener(event: 'changed', listener: () => void): Promise<unknown>;
@@ -40,6 +49,7 @@ export class BankAlertsService {
   readonly supported = Capacitor.getPlatform() === 'android';
   readonly enabled = signal(false);
   readonly drafts = signal<BankDraft[]>([]);
+  readonly daviviendaLoginAt = signal(0);
   readonly error = signal('');
   private refreshVersion = 0;
 
@@ -54,9 +64,10 @@ export class BankAlertsService {
     if (!this.supported) return;
     const version = ++this.refreshVersion;
     try {
-      const { enabled, drafts } = await plugin.status();
+      const { enabled, drafts, daviviendaLoginAt } = await plugin.status();
       if (version !== this.refreshVersion) return;
       this.enabled.set(enabled);
+      this.daviviendaLoginAt.set(daviviendaLoginAt);
       this.drafts.set(drafts.sort((left, right) => right.postedAt - left.postedAt));
       this.error.set('');
     } catch {
@@ -71,6 +82,7 @@ export class BankAlertsService {
       this.error.set('No se pudo abrir el acceso a notificaciones.');
     }
   }
+
 
   async dismiss(id: string): Promise<void> {
     await plugin.dismiss({ id });

@@ -1,10 +1,15 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { PluginListenerHandle } from '@capacitor/core';
 
+interface SharedReceipt {
+  text: string;
+  pdf: boolean;
+}
+
 interface SharedReceiptPlugin {
-  addListener(event: 'receipt', callback: (result: { text: string }) => void): Promise<PluginListenerHandle>;
+  addListener(event: 'receipt', callback: (result: SharedReceipt) => void): Promise<PluginListenerHandle>;
 }
 
 const plugin = registerPlugin<SharedReceiptPlugin>('SharedReceipt');
@@ -13,7 +18,7 @@ const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 
 
 const totalLabel = /^(?:total(?:\s+(?:pagado|del pago|enviado|recibido|a pagar))?|valor total|monto total)\b\s*[:?]?\s*/i;
 const saleLabel = /^valor\s+de\s+(?:la\s+)?venta\b\s*[:?]?\s*/i;
-const amountLabel = /^(?:cuanto(?:\s+(?:pagaste|enviaste|recibiste))?|(?:monto|valor)(?:\s+(?:pagado|enviado|recibido|de la transferencia|del movimiento|del pago))?)\b\s*[:?]?\s*/i;
+const amountLabel = /^(?:usted envio|cuanto(?:\s+(?:pagaste|enviaste|recibiste))?|(?:monto|valor)(?:\s+(?:pagado|enviado|recibido|de la transferencia|del movimiento|del pago))?)\b\s*[:?]?\s*/i;
 const amountField = /^(?:COP\s*)?[$S§]?\s*(\d+(?:(?:\s*[.,]\s*|\s+(?=\d{3}\b))\d+)*)(?:\s*COP)?$/i;
 
 function readAmount(text: string): { amount: number; fractional: boolean } | null {
@@ -73,6 +78,9 @@ export function parseReceipt(text: string): {
   amount: number | null;
   fractional: boolean;
   date: string;
+  time?: string;
+  bank?: 'Davivienda';
+  destinationBank?: 'Nequi';
   description: string;
   type: 'income' | 'expense';
 } {
@@ -80,16 +88,31 @@ export function parseReceipt(text: string): {
   const lines = clean.replace(/^(valor(?:[^\S\r\n]+de)?)\s*\r?\n\s*((?:de\s+)?(?:la\s+)?venta\b)/gim, '$1 $2')
     .split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const money = receiptAmount(lines);
-  const namedDate = clean.toLowerCase().match(/\b(\d{1,2})\s+de\s+([a-z]+)\s+de\s+(\d{4})\b/);
+  const davivienda = /(?:^|\n)\s*(?:banco\s+)?davivienda(?:\s+s\.?\s*a\.?)?\s*(?:\n|$)|\bapp davivienda\b/i.test(clean)
+    || (/\btransferencia exitosa\b/i.test(clean) && /\busted envio\b/i.test(clean) && /\ba la llave\b/i.test(clean));
+  const destination = davivienda ? text.match(/a la llave\s+([^\r\n]+)\s+de[ \t]+([^\r\n]+)/i) : null;
+  const namedDate = clean.toLowerCase().match(/\b(\d{1,2})\s+(?:de\s+)?([a-z]+)(?:\s+de\s+|,\s*)(\d{4})\b/);
   const numericDate = clean.match(/\bfecha\b\s*[:\n]?\s*(\d{1,2})\s*[/.-]\s*(\d{1,2})\s*[/.-]\s*(\d{4})\b/i);
   const date = namedDate ? calendarDate(+namedDate[3], months.indexOf(namedDate[2]) + 1, +namedDate[1])
     : numericDate ? calendarDate(+numericDate[3], +numericDate[2], +numericDate[1]) : '';
-  const description = text.match(/^(?:¿)?(?:a d[oó]nde lleg[oó] la plata|a qui[eé]n le enviaste|comercio|destinatario|beneficiario|remitente|(?:de|para)[^\S\r\n]*(?=[:\r\n]))\s*[?:]?[^\S\r\n]*(?:\r?\n)?([^\r\n]+)/im)?.[1]
-    .trim().slice(0, 150) ?? '';
+  const dateMatch = namedDate ?? numericDate;
+  const clock = date && dateMatch
+    ? clean.slice(dateMatch.index! + dateMatch[0].length).match(/^\s*(?:a las\s*)?[,–-]?\s*(\d{1,2}):([0-5]\d)(?::([0-5]\d))?\s*([ap])?\.?\s*m?\.?/i)
+    : null;
+  const hour = Number(clock?.[1]);
+  const meridiem = clock?.[4]?.toLowerCase();
+  const time = clock && (meridiem ? hour >= 1 && hour <= 12 : hour <= 23)
+    ? String(meridiem ? hour % 12 + (meridiem === 'p' ? 12 : 0) : hour).padStart(2, '0') + ':' + clock[2] + ':' + (clock[3] ?? '00')
+    : '';
+  const recipient = destination?.[2] ?? text.match(/^(?:¿)?(?:a d[oó]nde lleg[oó] la plata|a qui[eé]n le enviaste|comercio|destinatario|beneficiario|remitente|(?:de|para)[^\S\r\n]*(?=[:\r\n]))\s*[?:]?[^\S\r\n]*(?:\r?\n)?([^\r\n]+)/im)?.[1];
+  const description = recipient?.trim().slice(0, 150) ?? '';
   return {
     amount: money && !money.fractional ? money.amount : null,
     fractional: money?.fractional ?? false,
     date,
+    ...(time ? { time } : {}),
+    ...(davivienda ? { bank: 'Davivienda' as const } : {}),
+    ...(/\bnequi\b/i.test(destination?.[1] ?? '') ? { destinationBank: 'Nequi' as const } : {}),
     description,
     type: /(?:envio|transferencia|pago) recibid[oa]|recibiste plata|te enviaron/i.test(clean) ? 'income' : 'expense',
   };
@@ -98,13 +121,13 @@ export function parseReceipt(text: string): {
 @Injectable({ providedIn: 'root' })
 export class SharedReceiptService {
   private readonly router = inject(Router);
-  private readonly pending = signal<string | null>(null);
-  readonly receipt = this.pending.asReadonly();
+  private readonly pending = signal<SharedReceipt[]>([]);
+  readonly receipt = computed(() => this.pending()[0] ?? null);
 
   constructor() {
     if (Capacitor.getPlatform() !== 'android') return;
-    void plugin.addListener('receipt', ({ text }) => {
-      this.pending.set(text);
+    void plugin.addListener('receipt', (receipt) => {
+      this.pending.update(receipts => [...receipts, receipt]);
       void this.router.navigateByUrl('/tabs/tab1');
     }).catch(() => {
       console.warn('MyPocket: no se pudo iniciar la recepción de comprobantes.');
@@ -112,6 +135,6 @@ export class SharedReceiptService {
   }
 
   clear(): void {
-    this.pending.set(null);
+    this.pending.update(receipts => receipts.slice(1));
   }
 }

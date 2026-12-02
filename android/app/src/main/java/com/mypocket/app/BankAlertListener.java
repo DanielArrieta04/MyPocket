@@ -14,6 +14,8 @@ import org.json.JSONObject;
 public class BankAlertListener extends NotificationListenerService {
     private static final String NEQUI = "com.nequi.MobileApp";
     private static final String NU = "com.nu.production";
+    private static final String DAVIVIENDA = "com.davivienda.daviviendaapp";
+    static final String DAVIVIENDA_LOGIN = "davivienda-login";
     private static final long SEEN_RETENTION = 30L * 24 * 60 * 60 * 1000;
     private static final long RECOVERY_WINDOW = 60L * 60 * 1000;
     static volatile boolean connected;
@@ -37,7 +39,7 @@ public class BankAlertListener extends NotificationListenerService {
     @Override
     public void onNotificationPosted(StatusBarNotification posted) {
         String source = posted.getPackageName();
-        if (!NEQUI.equals(source) && !NU.equals(source)) return;
+        if (!NEQUI.equals(source) && !NU.equals(source) && !DAVIVIENDA.equals(source)) return;
         Notification notification = posted.getNotification();
         if ((notification.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
         Bundle extras = notification.extras;
@@ -47,15 +49,23 @@ public class BankAlertListener extends NotificationListenerService {
         if (body == null) body = extras.getCharSequence(Notification.EXTRA_TEXT);
         if (title == null || body == null) return;
         String heading = title.toString().trim();
+        long postedAt = posted.getPostTime();
+        SharedPreferences prefs = prefs(this);
+        if (DAVIVIENDA.equals(source)) {
+            if (heading.startsWith("¡Inició sesión!") &&
+                body.toString().trim().startsWith("Ingreso exitoso a la App Davivienda a las ") &&
+                postedAt > prefs.getLong(DAVIVIENDA_LOGIN, 0)) {
+                prefs.edit().putLong(DAVIVIENDA_LOGIN, postedAt).apply();
+            }
+            return;
+        }
         BankAlertParser.Draft draft = NU.equals(source)
             ? BankAlertParser.parseNu(heading, body.toString())
             : BankAlertParser.parse(heading, body.toString());
         if (draft == null) return;
 
-        long postedAt = posted.getPostTime();
         // Keep Android's delivery identifier out of the UI and cached draft payload.
         String event = "seen:" + posted.getKey() + ":" + postedAt;
-        SharedPreferences prefs = prefs(this);
         if (prefs.contains(event)) return;
         try {
             String id = java.util.UUID.randomUUID().toString();
@@ -64,6 +74,9 @@ public class BankAlertListener extends NotificationListenerService {
             item.put("amount", draft.amount() == null ? JSONObject.NULL : draft.amount());
             item.put("direction", draft.direction());
             item.put("bank", NU.equals(source) ? "Nu" : "Nequi");
+            if (NEQUI.equals(source) && heading.equalsIgnoreCase("Te enviaron plata por Bre-B")) {
+                item.put("breb", true);
+            }
             item.put("postedAt", postedAt);
             SharedPreferences.Editor editor = prefs.edit();
             long cutoff = System.currentTimeMillis() - SEEN_RETENTION;

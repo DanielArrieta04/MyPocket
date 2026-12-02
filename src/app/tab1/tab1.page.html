@@ -51,17 +51,19 @@
         </ion-button>
       </div>
       @if (!bankAlerts.enabled()) {
-      <p>Android pide acceso a notificaciones. MyPocket procesa avisos compatibles de Nequi y Nu.</p>
+      <p>Android pide acceso a notificaciones. MyPocket procesa avisos compatibles de Nequi, Nu y Davivienda.</p>
       }
       @if (bankAlerts.error()) {
       <p role="alert">{{ bankAlerts.error() }}</p>
       }
-      @for (draft of bankReviewRows(); track draft.id) {
+      @for (group of bankReviewGroups(); track group.day) {
+      <h3 class="history-day">{{ group.day | date:'dd/MM/yyyy' }}</h3>
+      @for (draft of group.drafts; track draft.id) {
       @if (suggestedTransfers().get(draft.id); as outgoing) {
       <div class="account-card">
         <div>
           <strong>Posible transferencia · {{ formatMoney(draft.amount ?? 0) }}</strong>
-          <small>Nequi → Nu · {{ draft.postedAt | date:'dd/MM HH:mm' }}</small>
+          <small>Nequi → Nu · {{ draft.postedAt | date:'HH:mm' }}</small>
         </div>
         <div>
           <ion-button type="button" fill="clear" size="small" (click)="reviewBankDraft(draft, outgoing)">Revisar</ion-button>
@@ -72,11 +74,20 @@
       <div class="account-card">
         <div>
           <strong>{{ draft.direction === 'income' ? 'Envío recibido' : 'Envío realizado' }} · {{ draft.amount === null ? 'Importe pendiente' : formatMoney(draft.amount) }}</strong>
-          <small>{{ draft.bank ?? 'Nequi' }} · {{ draft.postedAt | date:'dd/MM HH:mm' }}</small>
+          <small>{{ draft.bank ?? 'Nequi' }}@if (draft.bank !== 'Davivienda') { · {{ draft.postedAt | date:'HH:mm' }} }</small>
+          @if (draft.amount === null && draft.bank !== 'Davivienda') {
+          <small>Busca el envío de esa hora en Nequi y comparte su captura.</small>
+          }
         </div>
         <ion-button type="button" fill="clear" size="small" (click)="reviewBankDraft(draft)"
           [attr.aria-label]="'Revisar aviso de ' + (draft.bank ?? 'Nequi') + ' · ' + (draft.amount === null ? 'importe pendiente' : formatMoney(draft.amount))">Revisar</ion-button>
       </div>
+      @if (canSuggestDavivienda(draft)) {
+      <ion-button type="button" fill="clear" size="small" (click)="reviewFromDavivienda(draft)">
+        ¿Vino de tu Davivienda?
+      </ion-button>
+      }
+      }
       }
       } @empty {
       @if (bankAlerts.enabled()) { <p>No hay avisos pendientes.</p> }
@@ -272,8 +283,16 @@
         <section class="form-section">
           <h2 id="movement-form-title">{{ editing ? 'Editar movimiento' : bankDraft ? 'Revisar aviso' : receiptReview ? 'Revisar comprobante' : 'Nuevo movimiento' }}</h2>
           @if (receiptReview) { <p role="status">{{ receiptHint }}</p> }
+          @if (receiptDestinationAccountId && selectedAccountId !== receiptDestinationAccountId && movementType !== 'transfer') {
+          <ion-button type="button" fill="outline" size="small" (click)="useReceiptDestination()">Fue a mi Nequi</ion-button>
+          }
+          @for (candidate of receiptCandidates; track candidate.id) {
+          <ion-button type="button" fill="outline" size="small" (click)="linkReceiptToDraft(candidate)">
+            Completar envío de las {{ candidate.postedAt | date:'HH:mm:ss' }}
+          </ion-button>
+          }
           @if (possibleBankDuplicate) {
-          <p role="status">Hay un movimiento por el mismo importe en esa cuenta y fecha.</p>
+          <p role="status">Hay un movimiento similar guardado. Si son operaciones distintas, puedes guardar este también.</p>
           }
 
           @if (!editing && !bankDraft && favorites().length) {
@@ -392,6 +411,8 @@
             @if (editing || receiptReview) {
             <label for="movement-date">Fecha</label>
             <input id="movement-date" name="movementDate" type="date" [(ngModel)]="movementDate" required />
+            <label for="movement-time">Hora</label>
+            <input id="movement-time" name="movementTime" type="time" step="1" [(ngModel)]="movementTime" />
             }
 
             <ion-button

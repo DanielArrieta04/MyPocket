@@ -19,7 +19,7 @@ import { addOutline, closeOutline, createOutline, star, starOutline, trashOutlin
 import type { Account, AccountType } from '../core/models/account.model';
 import { copCurrency } from '../core/models/currency';
 import type { Transaction } from '../core/models/transaction.model';
-import { BankAlertsService, suggestNequiToNu, type BankDraft } from '../core/services/bank-alerts.service';
+import { BankAlertsService, mayBeFromDavivienda, suggestNequiToNu, type BankDraft } from '../core/services/bank-alerts.service';
 import { BudgetService } from '../core/services/budget.service';
 import type { MonthlyBudget } from '../core/services/budget.service';
 import { ExpenseFavoriteService } from '../core/services/expense-favorite.service';
@@ -109,6 +109,16 @@ export class Tab1Page implements OnInit {
     const suggestions = this.suggestedTransfers();
     const groupedOutgoing = new Set(Array.from(suggestions.values(), draft => draft.id));
     return this.bankDrafts().filter(draft => !groupedOutgoing.has(draft.id));
+  });
+  readonly bankReviewGroups = computed(() => {
+    const groups = new Map<string, BankDraft[]>();
+    for (const draft of this.bankReviewRows()) {
+      const day = formatDate(draft.postedAt, 'yyyy-MM-dd', 'en-US');
+      const group = groups.get(day) ?? [];
+      group.push(draft);
+      groups.set(day, group);
+    }
+    return Array.from(groups, ([day, drafts]) => ({ day, drafts }));
   });
   readonly transferDestinations = computed(() => {
     const destinations = new Map<string, string>();
@@ -200,6 +210,9 @@ export class Tab1Page implements OnInit {
   movementAmount: number | null = null;
   movementDescription = '';
   movementDate = '';
+  movementTime = '';
+  private sharedImageReview = false;
+  receiptDestinationAccountId = '';
   receiptReview = false;
   receiptHint = '';
   bankDraft: BankDraft | null = null;
@@ -210,31 +223,74 @@ export class Tab1Page implements OnInit {
   constructor() {
     effect(() => {
       if (this.historyOnly || this.loading() || this.dialogClosing() || this.dialog()) return;
-      const text = this.sharedReceipt.receipt();
-      if (text === null || !this.accounts().length) return;
+      const shared = this.sharedReceipt.receipt();
+      if (shared === null || !this.accounts().length) return;
+      const { text } = shared;
       this.sharedReceipt.clear();
       const receipt = parseReceipt(text);
       this.openNewMovement();
       this.receiptReview = true;
+      this.sharedImageReview = true;
       this.movementType = receipt.type;
       this.movementAmount = receipt.amount;
       this.movementDate = receipt.date;
+      this.movementTime = receipt.time ?? '';
       this.movementDescription = receipt.description;
-      this.selectedAccountId = this.accounts().find(account => /\bnequi\b/i.test(account.name))?.id ?? '';
-      this.receiptHint = receipt.fractional
+      const bank = receipt.bank ?? 'Nequi';
+      this.receiptDestinationAccountId = receipt.destinationBank ? this.accountForBank(receipt.destinationBank) : '';
+      this.selectedAccountId = text && (!shared.pdf || bank === 'Davivienda') ? this.accountForBank(bank) : '';
+      this.receiptHint = !text ? 'No se pudo leer este comprobante. Puedes completar los datos o cerrar la revisión.'
+        : receipt.fractional
         ? 'El importe tiene centavos. MyPocket solo admite pesos enteros por ahora.'
         : receipt.amount === null || !receipt.date
           ? 'Completa los datos que faltan antes de guardar.'
           : 'Revisa los datos del comprobante antes de guardar.';
     });
   }
+
+  useReceiptDestination(): void {
+    if (!this.receiptDestinationAccountId) return;
+    this.changeMovementType('transfer');
+    this.destinationAccountId = this.receiptDestinationAccountId;
+  }
+
+  get receiptCandidates(): BankDraft[] {
+    if (!this.sharedImageReview || this.bankDraft || this.movementType !== 'expense' || !this.movementDate ||
+      !this.movementAmount || !this.selectedAccountId || this.selectedAccountId !== this.accountForBank('Nequi')) return [];
+    const receiptAt = this.movementTime ? new Date(this.movementDate + 'T' + this.movementTime).getTime() : null;
+    return this.bankDrafts().filter(draft =>
+      (draft.bank ?? 'Nequi') === 'Nequi' && draft.direction === 'expense' && draft.amount === null &&
+      formatDate(draft.postedAt, 'yyyy-MM-dd', 'en-US') === this.movementDate &&
+      (receiptAt === null || Math.abs(draft.postedAt - receiptAt) <= 10 * 60 * 1000)
+    );
+  }
+
+  linkReceiptToDraft(draft: BankDraft): void {
+    if (!this.receiptCandidates.includes(draft)) return;
+    this.bankDraft = draft;
+    this.bankAccountId = this.selectedAccountId;
+    this.movementTime ||= formatDate(draft.postedAt, 'HH:mm:ss', 'en-US');
+    this.receiptHint = 'Comprobante vinculado al aviso. Confirma los datos para guardar un solo movimiento.';
+  }
   favoriteName = '';
   private favoriteMovement: Transaction | null = null;
 
-  private accountForBank(bank: 'Nequi' | 'Nu'): string {
-    const match = bank === 'Nequi' ? /\bnequi\b/i : /\bnu\b/i;
-    const accounts = this.accounts().filter(account => match.test(account.name));
+  private accountForBank(bank: 'Nequi' | 'Nu' | 'Davivienda'): string {
+    const accounts = this.accounts().filter(account => account.name.toLowerCase().split(/\W+/).includes(bank.toLowerCase()));
     return accounts.length === 1 ? accounts[0].id : '';
+  }
+
+  canSuggestDavivienda(draft: BankDraft): boolean {
+    return this.accounts().length > 1 && mayBeFromDavivienda(draft, this.bankAlerts.daviviendaLoginAt());
+  }
+
+  reviewFromDavivienda(draft: BankDraft): void {
+    if (!this.canSuggestDavivienda(draft) || this.dialog()) return;
+    this.reviewBankDraft(draft);
+    if (this.bankDraft !== draft) return;
+    this.changeMovementType('transfer');
+    this.selectedAccountId = this.accountForBank('Davivienda');
+    this.receiptHint = 'Abriste Davivienda poco antes del abono. Confirma si la plata salió de tu cuenta.';
   }
 
   reviewBankDraft(draft: BankDraft, pair?: BankDraft): void {
@@ -244,13 +300,20 @@ export class Tab1Page implements OnInit {
     this.receiptReview = true;
     this.movementType = draft.direction;
     this.movementAmount = draft.amount;
+    this.movementDescription = draft.description ?? '';
     this.movementDate = formatDate(draft.postedAt, 'yyyy-MM-dd', 'en-US');
+    this.movementTime = draft.bank === 'Davivienda' ? '' : formatDate(draft.postedAt, 'HH:mm:ss', 'en-US');
     const bank = draft.bank ?? 'Nequi';
     this.bankAccountId = this.accountForBank(bank);
     this.selectedAccountId = this.bankAccountId;
     this.receiptHint = draft.amount === null
-      ? 'Este aviso no trae el importe. Escríbelo antes de guardar.'
+      ? 'El aviso no trae el importe. Busca el envío en Nequi a la hora indicada y comparte su captura con MyPocket.'
       : 'Aviso de ' + bank + '. Verifica la fecha y el tipo antes de guardar.';
+    if (draft.displayedAmount) {
+      this.receiptHint = draft.amount === null
+        ? 'Davivienda mostró ' + draft.displayedAmount + '. MyPocket guarda importes en pesos enteros.'
+        : 'Revisa el importe y el tipo del movimiento de Davivienda.';
+    }
     if (pair) {
       this.pairedBankDraft = pair;
       this.changeMovementType('transfer');
@@ -282,9 +345,12 @@ export class Tab1Page implements OnInit {
     if (!draft) return false;
     const accountId = this.movementType === 'transfer' && draft.direction === 'income'
       ? this.destinationAccountId : this.selectedAccountId;
+    const scannedDescription = normalizeSearch(draft.description ?? '');
+    const direction = this.movementType === 'transfer' ? draft.direction : this.movementType;
     return this.transactions().some(movement =>
       movement.accountId === accountId && movement.amount === this.movementAmount &&
-      (movement.type === draft.direction || movement.type === ('transfer_' + (draft.direction === 'income' ? 'in' : 'out'))) &&
+      (movement.type === direction || movement.type === ('transfer_' + (direction === 'income' ? 'in' : 'out'))) &&
+      (!scannedDescription || normalizeSearch(movement.description) === scannedDescription) &&
       formatDate(movement.date, 'yyyy-MM-dd', 'en-US') === this.movementDate
     );
   }
@@ -401,6 +467,7 @@ export class Tab1Page implements OnInit {
     this.movementDescription = movement.description;
     this.movementCategoryId = movement.categoryId ?? '';
     this.movementDate = formatDate(movement.date, 'yyyy-MM-dd', 'en-US');
+    this.movementTime = movement.date.length > 10 ? formatDate(movement.date, 'HH:mm:ss', 'en-US') : '';
     this.error.set('');
     this.dialog.set('movement');
     this.loadBudgetPreview();
@@ -447,6 +514,9 @@ export class Tab1Page implements OnInit {
   cancelEdit(): void {
     this.editing = null;
     this.movementDate = '';
+    this.movementTime = '';
+    this.sharedImageReview = false;
+    this.receiptDestinationAccountId = '';
     this.receiptReview = false;
     this.receiptHint = '';
     this.bankDraft = null;
@@ -541,7 +611,7 @@ export class Tab1Page implements OnInit {
       this.error.set('Selecciona la fecha del movimiento.');
       return;
     }
-    if (this.possibleBankDuplicate && !window.confirm('Ya hay un movimiento del mismo importe en esa cuenta y fecha. ¿Guardar otro?')) return;
+    if (this.possibleBankDuplicate && !window.confirm('Hay un movimiento similar. ¿Guardar este como un movimiento distinto?')) return;
 
     const bankDraftId = this.bankDraft?.id;
     const pair = this.pairedBankDraft;
@@ -559,19 +629,21 @@ export class Tab1Page implements OnInit {
     this.error.set('');
 
     try {
+      let date = this.movementDate || undefined;
+      if (date && this.movementTime) date = new Date(date + 'T' + this.movementTime).toISOString();
       let movement: Transaction;
       if (this.editing) {
         const original = this.editing.date;
-        const date = this.movementDate === formatDate(original, 'yyyy-MM-dd', 'en-US')
-          ? original
-          : this.movementDate;
+        const originalTime = original.length > 10 ? formatDate(original, 'HH:mm:ss', 'en-US') : '';
+        const editedDate = this.movementDate === formatDate(original, 'yyyy-MM-dd', 'en-US') &&
+          this.movementTime === originalTime ? original : (date ?? original);
         movement = await this.finance.updateMovement(this.editing.id, {
           accountId: this.selectedAccountId,
           destinationId: this.destinationAccountId,
           amount: this.movementAmount ?? 0,
           description: this.movementDescription,
           categoryId: this.movementCategoryId || null,
-          date,
+          date: editedDate,
         });
       } else if (this.movementType === 'transfer') {
         movement = await this.finance.addTransfer(
@@ -579,7 +651,7 @@ export class Tab1Page implements OnInit {
           this.destinationAccountId,
           this.movementAmount ?? 0,
           this.movementDescription,
-          this.receiptReview ? this.movementDate : undefined,
+          date,
           pairedTransfer ? pair.id : bankDraftId,
           pairedTransfer ? bankDraftId : undefined
         );
@@ -590,7 +662,7 @@ export class Tab1Page implements OnInit {
           this.movementAmount ?? 0,
           this.movementDescription,
           this.movementCategoryId || null,
-          this.receiptReview ? this.movementDate : undefined,
+          date,
           bankDraftId
         );
       }
