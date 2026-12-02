@@ -10,7 +10,15 @@ import {
   IonContent,
   IonHeader,
   IonIcon,
+  IonItem,
+  IonItemOption,
+  IonItemOptions,
+  IonItemSliding,
+  IonList,
+  IonButtons,
   IonModal,
+  IonSelect,
+  IonSelectOption,
   IonTitle,
   IonToolbar
 } from '@ionic/angular';
@@ -29,6 +37,7 @@ import type { MovementFeedback } from '../core/services/movement-feedback.servic
 import { RecurringMovementService } from '../core/services/recurring-movement.service';
 import { parseReceipt, SharedReceiptService } from '../core/services/shared-receipt.service';
 import type { MovementType } from '../core/services/transaction.service';
+import { IosDatetimeFieldComponent } from '../ui/ios-datetime-field.component';
 import { FinanceStore } from '../core/store/finance.store';
 
 const EMPTY_FILTERS = {
@@ -50,13 +59,22 @@ function normalizeSearch(value: string): string {
   styleUrls: ['./tab1.page.scss'],
   standalone: true,
   imports: [
+  IosDatetimeFieldComponent,
   CommonModule,
   FormsModule,
   IonButton,
   IonContent,
   IonHeader,
   IonIcon,
+  IonItem,
+  IonItemOption,
+  IonItemOptions,
+  IonItemSliding,
+  IonList,
+  IonButtons,
   IonModal,
+  IonSelect,
+  IonSelectOption,
   IonTitle,
   IonToolbar,
   RouterLink

@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonButton, IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
+import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, IonSelect, IonSelectOption } from '@ionic/angular';
 
 import type { Category } from '../core/models/category.model';
 import { FinanceStore } from '../core/store/finance.store';
@@ -9,7 +9,7 @@ import { FinanceStore } from '../core/store/finance.store';
   selector: 'app-categories',
   templateUrl: './categories.page.html',
   styleUrls: ['./categories.page.scss'],
-  imports: [FormsModule, IonButton, IonContent, IonHeader, IonTitle, IonToolbar],
+  imports: [IonSelect, IonSelectOption, FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar],
 })
 export class CategoriesPage {
   private readonly finance = inject(FinanceStore);

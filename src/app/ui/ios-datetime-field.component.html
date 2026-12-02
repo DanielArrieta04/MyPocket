@@ -1,0 +1,30 @@
+<ion-datetime-button mode="ios" [datetime]="pickerId" [disabled]="disabled()">
+  @if (presentation() === 'time' || presentation() === 'date-time') {
+    <span slot="time-target">{{ value() ? value().slice(presentation() === 'time' ? 0 : 11, presentation() === 'time' ? 5 : 16) : 'Elegir hora' }}</span>
+  }
+  @if (!value() && presentation() !== 'time') {
+    <span slot="date-target">{{ presentation() === 'month-year' ? 'Elegir mes' : 'Elegir fecha' }}</span>
+  }
+</ion-datetime-button>
+<ion-modal mode="ios" class="ios-datetime-modal" [keepContentsMounted]="true" (didDismiss)="$event.stopPropagation()">
+  <ng-template>
+    <ion-datetime
+      mode="ios"
+      color="primary"
+      locale="es-CO"
+      [id]="pickerId"
+      [attr.aria-label]="label()"
+      [preferWheel]="true"
+      [presentation]="presentation()"
+      [value]="value() || null"
+      [min]="min()"
+      [max]="maximum"
+      [showDefaultButtons]="true"
+      [showClearButton]="clearable()"
+      doneText="Listo"
+      cancelText="Cancelar"
+      clearText="Quitar"
+      (ionChange)="changed($event.detail.value)"
+    ></ion-datetime>
+  </ng-template>
+</ion-modal>

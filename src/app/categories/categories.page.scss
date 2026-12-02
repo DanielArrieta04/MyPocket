@@ -1,21 +1,28 @@
-form {
-  display: grid;
-  gap: 0.5rem;
-  max-width: 34rem;
+.categories-page {
+  max-width: 42rem;
+  margin-inline: auto;
 }
 
-input,
-select {
-  padding: 0.65rem;
-  border: 1px solid var(--ion-color-medium);
-  border-radius: 0.5rem;
-  background: var(--ion-background-color);
-  color: inherit;
+form {
+  display: grid;
+  gap: 0.7rem;
+  padding: 1rem;
+}
+
+h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+section {
+  margin-top: 1.5rem;
 }
 
 ul {
   list-style: none;
-  padding: 0;
+  margin-block: 0;
+  padding-inline: 1rem;
 }
 
 li {
@@ -24,10 +31,13 @@ li {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.5rem;
-  border-bottom: 1px solid var(--ion-color-medium);
-  padding: 0.4rem 0;
+  min-height: 54px;
+  padding-block: 0.4rem;
 }
+
+li + li { border-top: 1px solid var(--pocket-divider); }
 
 small {
   display: block;
+  color: var(--pocket-muted);
 }

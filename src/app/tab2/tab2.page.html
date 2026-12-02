@@ -6,8 +6,11 @@
 
 <ion-content class="ion-padding">
   <div class="summary-page">
-  <label for="summary-month">Mes del resumen</label>
-  <input id="summary-month" type="month" [value]="month()" [disabled]="savingBudget()" (change)="selectMonth($any($event.target).value)" required />
+  <div class="ios-form-group"><div class="ios-form-row">
+  <span class="ios-form-label">Mes del resumen</span>
+  <app-ios-datetime-field id="summary-month" label="Mes del resumen" presentation="month-year"
+    [value]="month()" [disabled]="savingBudget()" (valueChange)="selectMonth($event)" />
+  </div></div>
 
   @if (loading() || loadingBudgets()) {
     <p role="status">Cargando resumen…</p>
@@ -16,7 +19,7 @@
     <button type="button" (click)="ionViewWillEnter()">Reintentar</button>
   } @else {
     @let totals = summary();
-    <dl class="totals">
+    <dl class="totals pocket-panel">
       <div class="main-total">
         <dt>Gastaste este mes</dt>
         <dd>{{ currency.format(totals.expenses) }}</dd>
@@ -32,7 +35,7 @@
     </dl>
 
     @let movement = comparison();
-    <details class="summary-section">
+    <details class="summary-section pocket-panel">
       <summary>
         <strong>Comparar con el mes anterior</strong>
         <small>{{ movement.previousLabel }}</small>
@@ -65,7 +68,7 @@
       </div>
     </details>
 
-    <details class="summary-section">
+    <details class="summary-section pocket-panel">
       <summary>
         <strong>Presupuestos</strong>
         <small>
@@ -77,22 +80,24 @@
       </summary>
       <div class="section-body">
       <form class="budget-form" #budgetForm="ngForm" (ngSubmit)="saveBudget()">
-        <div>
-          <label for="budget-category">Categoría</label>
-          <select id="budget-category" name="budgetCategory" [ngModel]="budgetCategoryId"
-            (ngModelChange)="selectBudgetCategory($event)" [disabled]="savingBudget()" required>
-            <option value="" disabled>Selecciona una categoría</option>
+        <div class="ios-form-group">
+        <div class="ios-form-row">
+          <label id="budget-category-label">Categoría</label>
+          <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="budget-category-label" id="budget-category" name="budgetCategory" [ngModel]="budgetCategoryId"
+            (ionChange)="selectBudgetCategory($event.detail.value)" [disabled]="savingBudget()" required>
+            <ion-select-option value="" disabled>Selecciona una categoría</ion-select-option>
             @for (category of expenseCategories(); track category.id) {
-              <option [value]="category.id">{{ category.name }}</option>
+              <ion-select-option [value]="category.id">{{ category.name }}</ion-select-option>
             }
-          </select>
+          </ion-select>
         </div>
-        <div>
+        <div class="ios-form-row">
           <label for="budget-amount">Límite (COP)</label>
           <input id="budget-amount" name="budgetAmount" type="number" min="1" step="1"
             [(ngModel)]="budgetAmount" [disabled]="savingBudget()" required />
         </div>
-        <button type="submit" [disabled]="budgetForm.invalid || savingBudget()">
+        </div>
+        <button class="btn-primary-ios" type="submit" [disabled]="budgetForm.invalid || savingBudget()">
           {{ savingBudget() ? 'Guardando…' : 'Guardar límite' }}
         </button>
       </form>
@@ -125,7 +130,7 @@
       </div>
     </details>
 
-    <details class="summary-section">
+    <details class="summary-section pocket-panel">
       <summary>
         <strong>En qué gastaste</strong>
         <small>Por categoría y por semana</small>
@@ -170,7 +175,7 @@
       </div>
     </details>
 
-    <a class="summary-link" routerLink="/tabs/goals">
+    <a class="summary-link pocket-panel" routerLink="/tabs/goals">
       <strong>Metas de ahorro</strong><span aria-hidden="true">›</span>
     </a>
   }

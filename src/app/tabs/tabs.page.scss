@@ -9,7 +9,7 @@ ion-tab-bar {
   margin-inline: auto;
   padding: 0.2rem 0.25rem;
   border-radius: 2rem;
-  box-shadow: 0 6px 24px rgb(0 0 0 / 12%);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 6%);
   --background: var(--pocket-surface);
   --border: 1px solid var(--pocket-divider);
   contain: layout style;
@@ -17,9 +17,10 @@ ion-tab-bar {
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   ion-tab-bar {
-    --background: color-mix(in srgb, var(--pocket-surface) 78%, transparent);
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
-    backdrop-filter: blur(18px) saturate(150%);
+    --background: var(--pocket-glass);
+    --border: 1px solid var(--pocket-glass-edge);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
   }
 }
 

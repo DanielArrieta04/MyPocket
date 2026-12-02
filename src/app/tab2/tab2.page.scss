@@ -8,21 +8,10 @@
   padding-inline: 0.25rem;
 }
 
-input,
-select {
-  display: block;
-  margin-top: 0.5rem;
-  padding: 0.6rem;
-  min-height: 44px;
-  border: 1px solid var(--pocket-divider);
-  border-radius: 0.75rem;
-  background: var(--pocket-surface);
-  color: inherit;
-}
-
 .summary-section,
 .summary-link {
-  border-bottom: 1px solid var(--pocket-divider);
+  margin-block: 0.75rem;
+  padding-inline: 1rem;
 }
 
 .summary-section summary,
@@ -65,6 +54,7 @@ dt {
 }
 
 .summary-link {
+  padding-inline-start: 1rem;
   text-decoration: none;
 }
 
@@ -73,30 +63,7 @@ dt {
 }
 
 .budget-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 0.75rem;
-}
-
-.budget-form > div {
-  flex: 1 1 9rem;
-}
-
-.budget-form input,
-.budget-form select {
-  width: 100%;
-}
-
-.budget-form button {
-  padding: 0.75rem 1rem;
-  border-radius: 0.5rem;
-  background: var(--ion-color-primary);
-  color: var(--ion-color-primary-contrast);
-}
-
-.budget-form button:disabled {
-  opacity: 0.55;
+  display: grid;
 }
 
 .budget-row {
@@ -128,8 +95,7 @@ dt {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   margin: 1.5rem 0 0;
-  padding-bottom: 1.35rem;
-  border-bottom: 1px solid var(--pocket-divider);
+  padding: 1rem;
 }
 
 dd {
@@ -225,19 +191,22 @@ dd {
   gap: 0.35rem;
   padding: 0;
   list-style: none;
+  overflow-x: auto;
 }
 
 .periods li {
   display: grid;
   flex: 1 1 0;
-  min-width: 0;
+  min-width: min-content;
   gap: 0.35rem;
   text-align: center;
   font-size: 0.75rem;
 }
 
 .periods strong {
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 
 .bar-track {

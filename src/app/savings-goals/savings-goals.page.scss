@@ -5,21 +5,11 @@ article {
   max-width: 36rem;
   margin-bottom: 1rem;
   padding: 1rem;
-  border: 1px solid var(--ion-color-medium);
-  border-radius: 1rem;
 }
 
 h2,
 p {
   margin: 0;
-}
-
-input {
-  padding: 0.65rem;
-  border: 1px solid var(--ion-color-medium);
-  border-radius: 0.5rem;
-  background: var(--ion-background-color);
-  color: inherit;
 }
 
 progress {

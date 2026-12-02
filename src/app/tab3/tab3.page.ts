@@ -1,7 +1,9 @@
 import { formatDate } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonHeader, IonToolbar, IonTitle, IonContent } from '@ionic/angular';
+import { ActionSheetController, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, IonSelect, IonSelectOption } from '@ionic/angular';
+import { IosDatetimeFieldComponent } from '../ui/ios-datetime-field.component';
+import { ellipsisHorizontal } from 'ionicons/icons';
 
 import { copCurrency } from '../core/models/currency';
 import type { RecurringMovement } from '../core/models/recurring-movement.model';
@@ -12,11 +14,14 @@ import { FinanceStore } from '../core/store/finance.store';
   selector: 'app-tab3',
   templateUrl: 'tab3.page.html',
   styleUrls: ['tab3.page.scss'],
-  imports: [FormsModule, IonHeader, IonToolbar, IonTitle, IonContent],
+  imports: [IosDatetimeFieldComponent, IonSelect, IonSelectOption, FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar],
 })
 export class Tab3Page {
   private readonly finance = inject(FinanceStore);
   private readonly recurring = inject(RecurringMovementService);
+  private readonly actionSheet = inject(ActionSheetController);
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  readonly ruleMenuIcon = ellipsisHorizontal;
   readonly accounts = this.finance.accounts;
   readonly categories = this.finance.categories;
   readonly rules = signal<RecurringMovement[]>([]);
@@ -40,6 +45,34 @@ export class Tab3Page {
 
   private currentDate(): string {
     return formatDate(new Date(), 'yyyy-MM-dd', 'en-US');
+  }
+
+  async showRuleActions(rule: RecurringMovement, editor: HTMLElement): Promise<void> {
+    if (this.saving() || this.editing || this.resumingId) return;
+
+    const sheet = await this.actionSheet.create({
+      mode: 'ios',
+      header: rule.description,
+      buttons: [
+        { text: 'Editar', data: 'edit' },
+        { text: rule.paused ? 'Reactivar' : 'Pausar', data: 'toggle' },
+        ...(!rule.paused ? [{ text: 'Omitir próxima', data: 'skip' }] : []),
+        { text: 'Cancelar', role: 'cancel' },
+      ],
+    });
+    await sheet.present();
+    const { data } = await sheet.onDidDismiss<string>();
+    if (this.saving() || this.editing || this.resumingId) return;
+
+    switch (data) {
+      case 'edit': this.edit(rule, editor); break;
+      case 'toggle':
+        if (rule.paused) this.startResume(rule);
+        else await this.pause(rule);
+        break;
+      case 'skip': await this.skip(rule); break;
+    }
+    this.changeDetector.markForCheck();
   }
 
   async ionViewWillEnter(): Promise<void> {

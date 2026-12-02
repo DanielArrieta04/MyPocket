@@ -1,8 +1,12 @@
 <ion-header>
-  <ion-toolbar><ion-title>Categorías</ion-title></ion-toolbar>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button text="" defaultHref="/tabs/settings"></ion-back-button></ion-buttons>
+    <ion-title>Categorías</ion-title>
+  </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding">
+<ion-content class="ion-padding pocket-subpage">
+  <div class="categories-page">
   @if (error()) {
     <p role="alert">{{ error() }}</p>
   }
@@ -11,15 +15,21 @@
   } @else {
     <form (ngSubmit)="save()">
       <h2>{{ editing ? 'Renombrar categoría' : 'Nueva categoría' }}</h2>
-      <label for="category-name">Nombre</label>
-      <input id="category-name" name="name" [(ngModel)]="name" maxlength="60" placeholder="Ej. Mascotas" required />
-      <label for="category-type">Tipo</label>
-      <select id="category-type" name="type" [(ngModel)]="type" [disabled]="!!editing || saving()">
-        <option value="expense">Gasto</option>
-        <option value="income">Ingreso</option>
-      </select>
+      <div class="ios-form-group">
+        <div class="ios-form-row">
+          <label for="category-name">Nombre</label>
+          <input id="category-name" name="name" [(ngModel)]="name" maxlength="60" placeholder="Ej. Mascotas" required />
+        </div>
+        <div class="ios-form-row">
+          <label id="category-type-label">Tipo</label>
+          <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="category-type-label" id="category-type" name="type" [(ngModel)]="type" [disabled]="!!editing || saving()">
+            <ion-select-option value="expense">Gasto</ion-select-option>
+            <ion-select-option value="income">Ingreso</ion-select-option>
+          </ion-select>
+        </div>
+      </div>
       <div>
-        <ion-button type="submit" [disabled]="saving() || !name.trim()">
+        <ion-button class="btn-primary-ios" type="submit" [disabled]="saving() || !name.trim()">
           {{ editing ? 'Guardar nombre' : 'Crear categoría' }}
         </ion-button>
         @if (editing) {
@@ -31,7 +41,7 @@
     @for (group of types; track group.id) {
       <section [attr.aria-labelledby]="'category-group-' + group.id">
         <h2 [id]="'category-group-' + group.id">{{ group.label }}</h2>
-        <ul>
+        <ul class="pocket-panel">
           @for (category of categories(); track category.id) {
             @if (category.type === group.id) {
               <li>
@@ -49,4 +59,5 @@
       </section>
     }
   }
+  </div>
 </ion-content>

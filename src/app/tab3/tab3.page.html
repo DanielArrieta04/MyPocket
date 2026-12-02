@@ -1,8 +1,12 @@
 <ion-header>
-  <ion-toolbar><ion-title>Movimientos recurrentes</ion-title></ion-toolbar>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button text="" defaultHref="/tabs/settings"></ion-back-button></ion-buttons>
+    <ion-title>Movimientos recurrentes</ion-title>
+  </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding">
+<ion-content class="ion-padding pocket-subpage">
+  <div class="recurring-page">
   @if (error()) { <p role="alert">{{ error() }}</p> }
   @if (loading()) {
     <p role="status">Cargando movimientos recurrentes…</p>
@@ -10,35 +14,44 @@
     <section>
       <h2>Programados</h2>
       @for (rule of rules(); track rule.id) {
-        <article>
-          <h3>{{ rule.description }}</h3>
-          <p>{{ rule.type === 'expense' ? 'Gasto' : 'Ingreso' }} {{ rule.frequency === 'weekly' ? 'semanal' : 'mensual' }} · {{ currency.format(rule.amount) }}</p>
+        <article class="pocket-panel">
+          <div class="rule-header">
+            <span class="rule-avatar" [class.income]="rule.type === 'income'" aria-hidden="true">{{ rule.description.slice(0, 1).toUpperCase() }}</span>
+            <div class="rule-copy">
+              <h3>{{ rule.description }}</h3>
+              <p>{{ rule.type === 'expense' ? 'Gasto' : 'Ingreso' }} {{ rule.frequency === 'weekly' ? 'semanal' : 'mensual' }} · <strong>{{ currency.format(rule.amount) }}</strong></p>
+            </div>
+            <ion-button type="button" fill="clear" class="rule-menu" [attr.aria-label]="'Opciones de ' + rule.description"
+              [disabled]="saving() || !!editing || !!resumingId" (click)="showRuleActions(rule, ruleEditor)">
+              <ion-icon slot="icon-only" [icon]="ruleMenuIcon" aria-hidden="true"></ion-icon>
+            </ion-button>
+          </div>
           @if (rule.paused) {
             <p>En pausa</p>
           } @else {
             <p>{{ rule.nextDate <= today() ? 'Pendiente desde' : 'Próxima fecha' }} <time [attr.datetime]="rule.nextDate">{{ rule.nextDate }}</time></p>
           }
           @if (!rule.paused && rule.nextDate <= today()) {
-            <label [for]="'confirm-' + rule.id">Monto de esta vez (COP)</label>
-            <input [id]="'confirm-' + rule.id" type="number" min="1" step="1"
-              [ngModel]="confirmationAmounts[rule.id] === undefined ? rule.amount : confirmationAmounts[rule.id]"
-              (ngModelChange)="confirmationAmounts[rule.id] = $event" />
-            <button type="button" [disabled]="saving() || !!editing || !!resumingId" (click)="confirm(rule)">Confirmar movimiento</button>
+            <div class="ios-form-group">
+              <div class="ios-form-row">
+                <label [for]="'confirm-' + rule.id">Monto de esta vez (COP)</label>
+                <input [id]="'confirm-' + rule.id" type="number" min="1" step="1"
+                  [ngModel]="confirmationAmounts[rule.id] === undefined ? rule.amount : confirmationAmounts[rule.id]"
+                  (ngModelChange)="confirmationAmounts[rule.id] = $event" />
+              </div>
+            </div>
+            <button class="btn-primary-ios" type="button" [disabled]="saving() || !!editing || !!resumingId" (click)="confirm(rule)">Confirmar movimiento</button>
           }
-          <div class="rule-actions">
-            <button type="button" [disabled]="saving() || !!editing || !!resumingId" (click)="edit(rule, ruleEditor)">Editar</button>
-            @if (rule.paused) {
-              <button type="button" [disabled]="saving() || !!editing || !!resumingId" (click)="startResume(rule)">Reactivar</button>
-            } @else {
-              <button type="button" [disabled]="saving() || !!editing || !!resumingId" (click)="pause(rule)">Pausar</button>
-              <button type="button" [disabled]="saving() || !!editing || !!resumingId" (click)="skip(rule)">Omitir próxima</button>
-            }
-          </div>
           @if (resumingId === rule.id) {
-            <label [for]="'resume-' + rule.id">Próxima fecha</label>
-            <input [id]="'resume-' + rule.id" type="date" [min]="today()" [(ngModel)]="resumeDate" />
+            <div class="ios-form-group">
+              <div class="ios-form-row">
+                <span class="ios-form-label">Próxima fecha</span>
+                <app-ios-datetime-field [id]="'resume-' + rule.id" label="Próxima fecha de reactivación" presentation="date"
+                  [min]="today()" [(value)]="resumeDate" />
+              </div>
+            </div>
             <div class="rule-actions">
-              <button type="button" [disabled]="saving() || !resumeDate || resumeDate < today()" (click)="resume(rule)">Confirmar reactivación</button>
+              <button class="btn-primary-ios" type="button" [disabled]="saving() || !resumeDate || resumeDate < today()" (click)="resume(rule)">Confirmar reactivación</button>
               <button type="button" [disabled]="saving()" (click)="resumingId = null">Cancelar</button>
             </div>
           }
@@ -54,35 +67,52 @@
         <p>Crea una cuenta para programar movimientos.</p>
       } @else {
         <form #ruleForm="ngForm" (ngSubmit)="save()">
-          <label for="rule-description">Descripción</label>
-          <input id="rule-description" name="description" [(ngModel)]="description" placeholder="Ej. Arriendo" maxlength="150" required />
-          <label for="rule-type">Tipo</label>
-          <select id="rule-type" name="type" [(ngModel)]="type" (ngModelChange)="categoryId = ''">
-            <option value="expense">Gasto</option><option value="income">Ingreso</option>
-          </select>
-          <label for="rule-account">Cuenta</label>
-          <select id="rule-account" name="accountId" [(ngModel)]="accountId" required>
-            <option value="" disabled>Selecciona una cuenta</option>
-            @for (account of accounts(); track account.id) {
-              <option [value]="account.id">{{ account.name }}</option>
-            }
-          </select>
-          <label for="rule-category">Categoría</label>
-          <select id="rule-category" name="categoryId" [(ngModel)]="categoryId">
-            <option value="">Sin categoría</option>
-            @for (category of categories(); track category.id) {
-              @if (category.type === type && (!category.archived || editing?.categoryId === category.id)) { <option [value]="category.id">{{ category.name }}</option> }
-            }
-          </select>
-          <label for="rule-amount">Monto (COP)</label>
-          <input id="rule-amount" name="amount" type="number" min="1" step="1" [(ngModel)]="amount" required />
-          <label for="rule-frequency">Frecuencia</label>
-          <select id="rule-frequency" name="frequency" [(ngModel)]="frequency">
-            <option value="monthly">Mensual</option><option value="weekly">Semanal</option>
-          </select>
-          <label for="rule-start">{{ editing ? 'Próxima fecha' : 'Primera fecha' }}</label>
-          <input id="rule-start" name="startDate" type="date" [(ngModel)]="startDate" required />
-          <button type="submit" [disabled]="saving() || ruleForm.invalid">{{ editing ? 'Guardar cambios' : 'Guardar programación' }}</button>
+          <div class="ios-form-group">
+            <div class="ios-form-row">
+              <label for="rule-description">Descripción</label>
+              <input id="rule-description" name="description" [(ngModel)]="description" placeholder="Ej. Arriendo" maxlength="150" required />
+            </div>
+            <div class="ios-form-row">
+              <label id="rule-type-label">Tipo</label>
+              <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="rule-type-label" id="rule-type" name="type" [(ngModel)]="type" (ionChange)="categoryId = ''">
+                <ion-select-option value="expense">Gasto</ion-select-option><ion-select-option value="income">Ingreso</ion-select-option>
+              </ion-select>
+            </div>
+            <div class="ios-form-row">
+              <label id="rule-account-label">Cuenta</label>
+              <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="rule-account-label" id="rule-account" name="accountId" [(ngModel)]="accountId" required>
+                <ion-select-option value="" disabled>Selecciona una cuenta</ion-select-option>
+                @for (account of accounts(); track account.id) {
+                  <ion-select-option [value]="account.id">{{ account.name }}</ion-select-option>
+                }
+              </ion-select>
+            </div>
+            <div class="ios-form-row">
+              <label id="rule-category-label">Categoría</label>
+              <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="rule-category-label" id="rule-category" name="categoryId" [(ngModel)]="categoryId">
+                <ion-select-option value="">Sin categoría</ion-select-option>
+                @for (category of categories(); track category.id) {
+                  @if (category.type === type && (!category.archived || editing?.categoryId === category.id)) { <ion-select-option [value]="category.id">{{ category.name }}</ion-select-option> }
+                }
+              </ion-select>
+            </div>
+            <div class="ios-form-row">
+              <label for="rule-amount">Monto (COP)</label>
+              <input id="rule-amount" name="amount" type="number" min="1" step="1" [(ngModel)]="amount" required />
+            </div>
+            <div class="ios-form-row">
+              <label id="rule-frequency-label">Frecuencia</label>
+              <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="rule-frequency-label" id="rule-frequency" name="frequency" [(ngModel)]="frequency">
+                <ion-select-option value="monthly">Mensual</ion-select-option><ion-select-option value="weekly">Semanal</ion-select-option>
+              </ion-select>
+            </div>
+            <div class="ios-form-row">
+              <span class="ios-form-label">{{ editing ? 'Próxima fecha' : 'Primera fecha' }}</span>
+              <app-ios-datetime-field id="rule-start" [label]="editing ? 'Próxima fecha' : 'Primera fecha'"
+                presentation="date" [(value)]="startDate" />
+            </div>
+          </div>
+          <button class="btn-primary-ios" type="submit" [disabled]="saving() || ruleForm.invalid || !startDate">{{ editing ? 'Guardar cambios' : 'Guardar programación' }}</button>
           @if (editing) {
             <button type="button" [disabled]="saving()" (click)="cancelEdit()">Cancelar edición</button>
           }
@@ -90,4 +120,5 @@
       }
     </section>
   }
+  </div>
 </ion-content>

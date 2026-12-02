@@ -1,0 +1,50 @@
+<ion-header>
+  <ion-toolbar><ion-title>Ajustes</ion-title></ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="settings-page">
+    <section aria-labelledby="management-title">
+      <h2 id="management-title">Gestionar</h2>
+      <div class="pocket-panel settings-links">
+        <a routerLink="/tabs/categories">
+          <ion-icon [icon]="categoriesIcon" aria-hidden="true"></ion-icon>
+          <span>Categorías</span>
+          <ion-icon class="chevron" [icon]="chevronIcon" aria-hidden="true"></ion-icon>
+        </a>
+        <a routerLink="/tabs/tab3">
+          <ion-icon [icon]="recurringIcon" aria-hidden="true"></ion-icon>
+          <span>Movimientos recurrentes</span>
+          <ion-icon class="chevron" [icon]="chevronIcon" aria-hidden="true"></ion-icon>
+        </a>
+        <a routerLink="/tabs/backup">
+          <ion-icon [icon]="backupIcon" aria-hidden="true"></ion-icon>
+          <span>Copia de seguridad</span>
+          <ion-icon class="chevron" [icon]="chevronIcon" aria-hidden="true"></ion-icon>
+        </a>
+      </div>
+    </section>
+
+    <section aria-labelledby="appearance-title">
+      <h2 id="appearance-title">Apariencia</h2>
+      <div class="ios-form-group">
+        <div class="ios-form-row">
+          <label id="app-theme-label">Tema</label>
+          <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="app-theme-label" id="app-theme" [value]="appearance.theme()" (ionChange)="changeTheme($event.detail.value)">
+            <ion-select-option value="system">Sistema</ion-select-option>
+            <ion-select-option value="light">Claro</ion-select-option>
+            <ion-select-option value="dark">Oscuro</ion-select-option>
+          </ion-select>
+        </div>
+        <div class="ios-form-row">
+          <label id="app-accent-label">Color de acento</label>
+          <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="app-accent-label" id="app-accent" [value]="appearance.accent()" (ionChange)="changeAccent($event.detail.value)">
+            <ion-select-option value="jade">Jade</ion-select-option>
+            <ion-select-option value="blue">Azul</ion-select-option>
+            <ion-select-option value="plum">Ciruela</ion-select-option>
+          </ion-select>
+        </div>
+      </div>
+    </section>
+  </div>
+</ion-content>

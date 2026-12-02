@@ -5,11 +5,27 @@
 }
 
 .summary {
-  padding: 1.75rem 0 1.5rem;
-  border-bottom: 1px solid var(--pocket-divider);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: 0.85rem;
+  padding: clamp(1.1rem, 5vw, 1.8rem);
+  border-radius: 28px;
+  background: radial-gradient(ellipse at 94% 10%, #0d9488, transparent 62%),
+    radial-gradient(ellipse at 12% 100%, #167957, transparent 66%), #064e3b;
+  color: #fff;
+  box-shadow: 0 14px 28px rgb(6 78 59 / 20%);
 }
 
-.summary p,
+.summary::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: 0.03;
+  background-image: url('/assets/balance-grain.svg');
+}
+
 small,
 label,
 .history-day {
@@ -20,19 +36,21 @@ label,
   margin: 0;
 }
 
+.summary p,
+.summary small { color: #e3f7ee; }
+
 .summary h1 {
   margin: 0.3rem 0 1.35rem;
   font-size: clamp(2.35rem, 8vw, 3.4rem);
   font-weight: 650;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.04em;
   overflow-wrap: anywhere;
 }
 
 .summary-details,
 .section-heading,
 .account-card,
-.movement-end,
-.movement-actions {
+.movement-end {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -40,6 +58,14 @@ label,
 
 .summary-details > div {
   flex: 1;
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 14%);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  overflow-wrap: anywhere;
 }
 
 .summary-details small,
@@ -56,6 +82,25 @@ label,
 .account-section {
   margin-top: 1.65rem;
 }
+
+.accounts-panel,
+.review-panel {
+  padding: 0.45rem 0.85rem 0.7rem;
+}
+
+.account-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--pocket-bank-bg, #e2f1e9);
+  color: var(--pocket-bank-ink, #145b43);
+  font-weight: 750;
+}
+
+.account-identity { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.accounts-panel > .account-card:last-child { border-bottom: 0; }
 
 h2 {
   font-size: 1.075rem;
@@ -74,8 +119,7 @@ h2 {
 }
 
 .summary,
-.account-card strong,
-.amount-field input {
+.account-card strong {
   font-variant-numeric: tabular-nums;
 }
 
@@ -134,25 +178,33 @@ h2 {
   max-width: 54%;
 }
 
-.movement-actions button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 0.65rem;
-  background: transparent;
-  color: var(--pocket-muted);
-  font-size: 1.1rem;
-}
-
-.movement-actions .delete-action,
 .error {
   color: var(--pocket-danger);
 }
 
-.movement-actions button:hover,
-.movement-actions button:focus-visible {
-  background: var(--pocket-surface);
+ion-item-sliding {
+  overflow: hidden;
+}
+
+.history-list {
+  margin: 0;
+  padding: 0;
+}
+
+.history-list ion-item-sliding + ion-item-sliding {
+  border-top: 1px solid var(--pocket-divider);
+}
+
+.history-item {
+  --background: var(--pocket-surface);
+  --padding-start: 0.85rem;
+  --inner-padding-end: 0.85rem;
+}
+
+.history-row {
+  width: 100%;
+  min-height: 60px;
+  border: 0;
 }
 
 .section-heading a,
@@ -161,24 +213,18 @@ h2 {
 }
 
 .add-movement {
-  position: absolute;
-  inset-inline-end: var(--pocket-gutter);
-  bottom: var(--pocket-nav-clearance);
-  width: 54px;
-  height: 54px;
+  width: 44px;
+  height: 44px;
+  margin-inline-end: 0.7rem;
+  --background: var(--ion-color-primary);
+  --color: var(--ion-color-primary-contrast);
   --border-radius: 50%;
 }
 
-input,
-select {
-  width: 100%;
-  min-height: 48px;
-  padding: 0.65rem;
-  border: 1px solid var(--pocket-divider);
-  border-radius: 0.75rem;
-  background: var(--pocket-surface);
-  color: inherit;
-  font-size: 1rem;
+.add-movement::part(native) {
+  border-radius: 50%;
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
 }
 
 .filter-panel {
@@ -192,9 +238,7 @@ select {
 }
 
 .history-filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: 0.75rem;
+  margin-top: 0.45rem;
 }
 
 .history-day {
@@ -204,15 +248,10 @@ select {
 
 .movement-sheet {
   --width: min(100%, 34rem);
-  --border-radius: 1.25rem 1.25rem 0 0;
-}
-
-.form-section,
-.close-sheet {
-  margin-inline: auto;
 }
 
 .form-section {
+  margin-inline: auto;
   max-width: 30rem;
   padding-bottom: 1.5rem;
 }
@@ -220,26 +259,4 @@ select {
 form {
   display: grid;
   gap: 0.55rem;
-}
-
-.amount-field {
-  grid-row: 1;
-  padding: 0.6rem 0;
-}
-
-.amount-field input {
-  display: block;
-  padding-inline: 0;
-  border: 0;
-  background: transparent;
-  font-size: 2.5rem;
-  font-weight: 650;
-}
-
-@media (max-width: 450px) {
-  .movement-end {
-    display: grid;
-    justify-items: end;
-    gap: 0;
-  }
 }

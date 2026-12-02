@@ -1,7 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { IonHeader, IonToolbar, IonTitle, IonContent } from '@ionic/angular';
+import { IonHeader, IonToolbar, IonTitle, IonContent, IonSelect, IonSelectOption } from '@ionic/angular';
+import { IosDatetimeFieldComponent } from '../ui/ios-datetime-field.component';
 
 import { copCurrency } from '../core/models/currency';
 import { BudgetService } from '../core/services/budget.service';
@@ -22,7 +23,7 @@ const CATEGORY_COLORS = [
   selector: 'app-tab2',
   templateUrl: 'tab2.page.html',
   styleUrls: ['tab2.page.scss'],
-  imports: [FormsModule, IonHeader, IonToolbar, IonTitle, IonContent, RouterLink],
+  imports: [IosDatetimeFieldComponent, IonSelect, IonSelectOption, FormsModule, IonHeader, IonToolbar, IonTitle, IonContent, RouterLink],
 })
 export class Tab2Page {
   private readonly finance = inject(FinanceStore);

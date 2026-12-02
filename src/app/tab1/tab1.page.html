@@ -1,5 +1,15 @@
 <ion-header>
-  <ion-toolbar><ion-title>{{ historyOnly ? 'Historial' : 'MyPocket' }}</ion-title></ion-toolbar>
+  <ion-toolbar>
+    <ion-title>{{ historyOnly ? 'Historial' : 'MyPocket' }}</ion-title>
+    @if (!historyOnly && !loading()) {
+    <ion-buttons slot="end">
+      <ion-button class="add-movement" type="button" aria-label="Nuevo movimiento"
+        (click)="accounts().length ? openNewMovement() : dialog.set('account')">
+        <ion-icon slot="icon-only" [icon]="addIcon" aria-hidden="true"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    }
+  </ion-toolbar>
 </ion-header>
 
 <ion-content>
@@ -18,14 +28,15 @@
       </div>
     </div>
 
-    <section class="account-section">
+    <section class="account-section accounts-panel pocket-panel">
       <div class="section-heading">
         <h2>Mis cuentas</h2>
         <ion-button type="button" fill="clear" size="small" (click)="dialog.set('account')">Nueva cuenta</ion-button>
       </div>
       @for (account of accounts(); track account.id) {
       <div class="account-card">
-        <div>
+        <span class="account-avatar" [attr.data-bank]="account.name.toLowerCase()" aria-hidden="true">{{ account.name.slice(0, 1).toUpperCase() }}</span>
+        <div class="account-identity">
           <strong>{{ account.name }}</strong>
           <small
             >{{ account.type === 'cash' ? 'Efectivo' : account.type === 'bank' ? 'Banco' : 'Billetera digital' }}</small
@@ -43,7 +54,7 @@
     >
     } }
     @if (!historyOnly && bankAlerts.supported) {
-    <section class="account-section" aria-labelledby="bank-drafts-title">
+    <section class="account-section review-panel pocket-panel" aria-labelledby="bank-drafts-title">
       <div class="section-heading">
         <h2 id="bank-drafts-title">Por revisar</h2>
         <ion-button type="button" fill="clear" size="small" (click)="bankAlerts.openSettings()">
@@ -118,69 +129,71 @@
       } @else if (!loading() && transactions().length === 0) {
       <p>Aún no tienes movimientos.</p>
       } @if (historyOnly && !focusedMovementId()) { @if (transactions().length > 0) {
+      <div class="ios-form-group">
+      <div class="ios-form-row">
       <input
         id="history-search"
         type="search"
+        class="history-search"
         aria-label="Buscar por descripción"
         placeholder="Buscar movimientos"
         [ngModel]="filters().description"
         (ngModelChange)="setFilter('description', $event)"
       />
+      </div>
+      </div>
       <details class="filter-panel">
         <summary>Filtros</summary>
-        <div class="history-filters">
-          <div>
-            <label for="history-account">Cuenta</label>
-            <select
+        <div class="history-filters ios-form-group">
+          <div class="ios-form-row">
+            <label id="history-account-label">Cuenta</label>
+            <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="history-account-label"
               id="history-account"
               [ngModel]="filters().accountId"
-              (ngModelChange)="setFilter('accountId', $event)"
+              (ionChange)="setFilter('accountId', $event.detail.value)"
             >
-              <option value="">Todas las cuentas</option>
+              <ion-select-option value="">Todas las cuentas</ion-select-option>
               @for (account of accounts(); track account.id) {
-              <option [value]="account.id">{{ account.name }}</option>
+              <ion-select-option [value]="account.id">{{ account.name }}</ion-select-option>
               }
-            </select>
+            </ion-select>
           </div>
 
-          <div>
-            <label for="history-category">Categoría</label>
-            <select
+          <div class="ios-form-row">
+            <label id="history-category-label">Categoría</label>
+            <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="history-category-label"
               id="history-category"
               [ngModel]="filters().categoryId"
-              (ngModelChange)="setFilter('categoryId', $event)"
+              (ionChange)="setFilter('categoryId', $event.detail.value)"
             >
-              <option value="">Todas las categorías</option>
-              <option value="uncategorized">Sin categoría</option>
+              <ion-select-option value="">Todas las categorías</ion-select-option>
+              <ion-select-option value="uncategorized">Sin categoría</ion-select-option>
               @for (category of categories(); track category.id) {
-              <option [value]="category.id">{{ category.name }}</option>
+              <ion-select-option [value]="category.id">{{ category.name }}</ion-select-option>
               }
-            </select>
+            </ion-select>
           </div>
 
-          <div>
-            <label for="history-type">Tipo</label>
-            <select id="history-type" [ngModel]="filters().type" (ngModelChange)="setFilter('type', $event)">
-              <option value="">Todos los tipos</option>
-              <option value="expense">Gasto</option>
-              <option value="income">Ingreso</option>
-              <option value="transfer">Transferencia</option>
-            </select>
+          <div class="ios-form-row">
+            <label id="history-type-label">Tipo</label>
+            <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="history-type-label" id="history-type" [ngModel]="filters().type" (ionChange)="setFilter('type', $event.detail.value)">
+              <ion-select-option value="">Todos los tipos</ion-select-option>
+              <ion-select-option value="expense">Gasto</ion-select-option>
+              <ion-select-option value="income">Ingreso</ion-select-option>
+              <ion-select-option value="transfer">Transferencia</ion-select-option>
+            </ion-select>
           </div>
 
-          <div>
-            <label for="history-from">Desde</label>
-            <input
-              id="history-from"
-              type="date"
-              [ngModel]="filters().from"
-              (ngModelChange)="setFilter('from', $event)"
-            />
+          <div class="ios-form-row">
+            <span class="ios-form-label">Desde</span>
+            <app-ios-datetime-field id="history-from" label="Desde" presentation="date" [clearable]="true"
+              [value]="filters().from" (valueChange)="setFilter('from', $event)" />
           </div>
 
-          <div>
-            <label for="history-to">Hasta</label>
-            <input id="history-to" type="date" [ngModel]="filters().to" (ngModelChange)="setFilter('to', $event)" />
+          <div class="ios-form-row">
+            <span class="ios-form-label">Hasta</span>
+            <app-ios-datetime-field id="history-to" label="Hasta" presentation="date" [clearable]="true"
+              [value]="filters().to" (valueChange)="setFilter('to', $event)" />
           </div>
 
           @if (hasFilters()) {
@@ -194,9 +207,15 @@
       <p role="status">No hay coincidencias.</p>
       } } @for (group of historyGroups(); track group.day) { @if (group.day) {
       <h2 class="history-day">{{ group.label }}</h2>
-      } @for (transaction of group.movements; track transaction.id) { @let destinationId = transaction.type ===
+      }
+      <ion-list inset="true" class="history-list">
+      @for (transaction of group.movements; track transaction.id) { @let destinationId = transaction.type ===
       'transfer_out' && transaction.transferId ? transferDestinations().get(transaction.transferId) : undefined;
-      <article class="account-card history-item">
+      @let canManage = historyOnly && !!(destinationId || transaction.type === 'income' || transaction.type === 'expense');
+      <ion-item-sliding #row [disabled]="!canManage">
+      <ion-item class="history-item" lines="none" [button]="canManage" [detail]="canManage"
+        (click)="canManage ? row.open('end') : null">
+      <article class="account-card history-row">
         <div class="movement-details">
           <strong>
             {{ transaction.description || (transaction.type === 'expense' ? 'Gasto' : transaction.type === 'income' ?
@@ -216,54 +235,46 @@
             @if ( transaction.type === 'income' || transaction.type === 'transfer_in' ) { + } @else if (!destinationId)
             { - } {{ formatMoney(transaction.amount) }}
           </strong>
-          @if (historyOnly && (destinationId || transaction.type === 'income' || transaction.type === 'expense')) {
-          <div class="movement-actions">
+        </div>
+      </article>
+      </ion-item>
+          @if (canManage) {
+          <ion-item-options side="end">
             @if (transaction.type === 'expense') {
-            <button type="button" [attr.aria-label]="favoriteIds().has(transaction.id) ? 'Quitar de favoritos' : 'Guardar como favorito'"
-              [disabled]="saving()" (click)="toggleFavorite(transaction)">
-              <ion-icon [icon]="favoriteIds().has(transaction.id) ? starIcon : starOutlineIcon" aria-hidden="true"></ion-icon>
-            </button>
+            <ion-item-option color="warning" [attr.aria-label]="favoriteIds().has(transaction.id) ? 'Quitar de favoritos' : 'Guardar como favorito'"
+              [disabled]="saving()" (click)="row.close(); toggleFavorite(transaction)">
+              <ion-icon slot="icon-only" [icon]="favoriteIds().has(transaction.id) ? starIcon : starOutlineIcon" aria-hidden="true"></ion-icon>
+            </ion-item-option>
             }
-            <button
-              type="button"
+            <ion-item-option color="primary"
               aria-label="Editar movimiento"
               title="Editar"
               [disabled]="saving()"
-              (click)="editMovement(transaction, destinationId)"
+              (click)="row.close(); editMovement(transaction, destinationId)"
             >
-              <ion-icon [icon]="editIcon" aria-hidden="true"></ion-icon>
-            </button>
-            <button
-              type="button"
-              class="delete-action"
+              <ion-icon slot="icon-only" [icon]="editIcon" aria-hidden="true"></ion-icon>
+            </ion-item-option>
+            <ion-item-option color="danger"
               aria-label="Eliminar movimiento"
               title="Eliminar"
               [disabled]="saving()"
-              (click)="removeMovement(transaction)"
+              (click)="row.close(); removeMovement(transaction)"
             >
-              <ion-icon [icon]="deleteIcon" aria-hidden="true"></ion-icon>
-            </button>
-          </div>
+              <ion-icon slot="icon-only" [icon]="deleteIcon" aria-hidden="true"></ion-icon>
+            </ion-item-option>
+          </ion-item-options>
           }
-        </div>
-      </article>
-      } }
+      </ion-item-sliding>
+      }
+      </ion-list>
+      }
     </section>
   </div>
 
-  @if (!historyOnly && !loading()) {
-  <ion-button
-    slot="fixed"
-    class="add-movement"
-    type="button"
-    aria-label="Nuevo movimiento"
-    (click)="accounts().length ? openNewMovement() : dialog.set('account')"
-  >
-    <ion-icon slot="icon-only" [icon]="addIcon" aria-hidden="true"></ion-icon>
-  </ion-button>
-  }
   <ion-modal
-    class="movement-sheet"
+    class="movement-sheet ios-form-modal"
+    mode="ios"
+    [handle]="true"
     [isOpen]="dialog() !== null"
     [breakpoints]="sheetBreakpoints"
     [initialBreakpoint]="0.92"
@@ -272,10 +283,23 @@
     aria-label="Formulario de MyPocket"
   >
     <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-buttons slot="start">
+            <ion-button class="close-sheet" type="button" fill="clear" [disabled]="saving()" (click)="closeDialog()">Cancelar</ion-button>
+          </ion-buttons>
+          <ion-title>
+            <h2 id="movement-form-title">
+              @switch (dialog()) {
+                @case ('movement') { {{ editing ? 'Editar movimiento' : bankDraft ? 'Revisar aviso' : receiptReview ? 'Revisar comprobante' : 'Nuevo movimiento' }} }
+                @case ('account') { Nueva cuenta }
+                @case ('favorite') { Guardar como favorito }
+              }
+            </h2>
+          </ion-title>
+        </ion-toolbar>
+      </ion-header>
       <ion-content class="ion-padding">
-        <ion-button class="close-sheet" type="button" fill="clear" [disabled]="saving()" (click)="closeDialog()"
-          >Cerrar</ion-button
-        >
         @if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
         }
@@ -285,7 +309,6 @@
         <!-- REGISTRAR MOVIMIENTOS -->
         @if (dialog() === 'movement') {
         <section class="form-section">
-          <h2 id="movement-form-title">{{ editing ? 'Editar movimiento' : bankDraft ? 'Revisar aviso' : receiptReview ? 'Revisar comprobante' : 'Nuevo movimiento' }}</h2>
           @if (receiptReview) { <p role="status">{{ receiptHint }}</p> }
           @if (receiptReview && !editing && accounts().length > 1 && movementType !== 'transfer') {
           <ion-button type="button" fill="outline" size="small" (click)="useReceiptDestination()">Fue entre mis cuentas</ion-button>
@@ -317,121 +340,142 @@
           }
 
           <form class="movement-form" aria-labelledby="movement-form-title" (ngSubmit)="createMovement()">
-            <div class="amount-field">
+            <div class="hero-amount-input">
               <label for="movement-amount">Importe · COP</label>
-              <input
-                id="movement-amount"
-                name="movementAmount"
-                type="number"
-                min="1"
-                step="1"
-                placeholder="0"
-                inputmode="numeric"
-                [(ngModel)]="movementAmount"
-                required
-              />
+              <div class="hero-amount-value">
+                <span aria-hidden="true">$</span>
+                <input
+                  id="movement-amount"
+                  name="movementAmount"
+                  type="number"
+                  min="1"
+                  step="1"
+                  placeholder="0"
+                  inputmode="numeric"
+                  [(ngModel)]="movementAmount"
+                  required
+                />
+              </div>
             </div>
 
-            <label for="movement-type">Tipo</label>
-            <select
-              id="movement-type"
-              name="movementType"
-              [ngModel]="movementType"
-              [disabled]="!!editing"
-              (ngModelChange)="changeMovementType($event)"
-            >
-              <option value="expense">Gasto</option>
-              <option value="income">Ingreso</option>
-              @if (accounts().length > 1) {
-              <option value="transfer">Transferencia</option>
-              }
-            </select>
+            <div class="ios-form-group">
+              <div class="ios-form-row">
+                <label id="movement-type-label">Tipo</label>
+                <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="movement-type-label"
+                  id="movement-type"
+                  name="movementType"
+                  [ngModel]="movementType"
+                  [disabled]="!!editing"
+                  (ionChange)="changeMovementType($event.detail.value)"
+                >
+                  <ion-select-option value="expense">Gasto</ion-select-option>
+                  <ion-select-option value="income">Ingreso</ion-select-option>
+                  @if (accounts().length > 1) {
+                  <ion-select-option value="transfer">Transferencia</ion-select-option>
+                  }
+                </ion-select>
+              </div>
 
-            @if (movementType !== 'transfer') {
-            <label for="movement-category">Categoría</label>
-            <select id="movement-category" name="movementCategory" [(ngModel)]="movementCategoryId">
-              <option value="">Sin categoría</option>
-              @for (category of categories(); track category.id) { @if (category.type === movementType &&
-              (!category.archived || editing?.categoryId === category.id)) {
-              <option [value]="category.id">{{ category.name }}</option>
-              } }
-            </select>
-            @if (budgetPreview; as preview) {
-            <div class="budget-preview" aria-live="polite">
-              <p>
-                @if (preview.available < 0) {
-                Presupuesto excedido por <strong>{{ formatMoney(-preview.available) }}</strong>.
-                } @else {
-                Te quedan <strong>{{ formatMoney(preview.available) }}</strong> este mes.
+              @if (movementType !== 'transfer') {
+              <div class="ios-form-row">
+                <label id="movement-category-label">Categoría</label>
+                <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="movement-category-label" id="movement-category" name="movementCategory" [(ngModel)]="movementCategoryId">
+                  <ion-select-option value="">Sin categoría</ion-select-option>
+                  @for (category of categories(); track category.id) { @if (category.type === movementType &&
+                  (!category.archived || editing?.categoryId === category.id)) {
+                  <ion-select-option [value]="category.id">{{ category.name }}</ion-select-option>
+                  } }
+                </ion-select>
+              </div>
+              @if (budgetPreview; as preview) {
+              <div class="budget-preview" aria-live="polite">
+                <p>
+                  @if (preview.available < 0) {
+                  Presupuesto excedido por <strong>{{ formatMoney(-preview.available) }}</strong>.
+                  } @else {
+                  Te quedan <strong>{{ formatMoney(preview.available) }}</strong> este mes.
+                  }
+                </p>
+                @if (preview.projected !== null) {
+                <p [class.error]="preview.projected < 0">
+                  Después de guardar:
+                  @if (preview.projected < 0) {
+                  <strong>{{ formatMoney(-preview.projected) }} por encima del límite</strong>.
+                  } @else {
+                  <strong>{{ formatMoney(preview.projected) }} disponibles</strong>.
+                  }
+                </p>
                 }
-              </p>
-              @if (preview.projected !== null) {
-              <p [class.error]="preview.projected < 0">
-                Después de guardar:
-                @if (preview.projected < 0) {
-                <strong>{{ formatMoney(-preview.projected) }} por encima del límite</strong>.
-                } @else {
-                <strong>{{ formatMoney(preview.projected) }} disponibles</strong>.
-                }
-              </p>
+              </div>
               }
+              }
+
+              <div class="ios-form-row">
+                <label id="movement-account-label">{{ movementType === 'transfer' ? 'Cuenta de origen' : 'Cuenta' }}</label>
+                <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="movement-account-label"
+                  id="movement-account"
+                  name="movementAccount"
+                  [(ngModel)]="selectedAccountId"
+                  (ionChange)="destinationAccountId = $event.detail.value === destinationAccountId ? '' : destinationAccountId"
+                  required
+                >
+                  <ion-select-option value="" disabled>Selecciona una cuenta</ion-select-option>
+                  @for (account of accounts(); track account.id) {
+                  <ion-select-option [value]="account.id">{{ account.name }}</ion-select-option>
+                  }
+                </ion-select>
+              </div>
+
+              @if (movementType === 'transfer') {
+              <div class="ios-form-row">
+                <label id="movement-destination-label">Cuenta de destino</label>
+                <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="movement-destination-label" id="movement-destination" name="movementDestination" [(ngModel)]="destinationAccountId" required>
+                  <ion-select-option value="" disabled>Selecciona una cuenta</ion-select-option>
+                  @for (account of accounts(); track account.id) { @if (account.id !== selectedAccountId) {
+                  <ion-select-option [value]="account.id">{{ account.name }}</ion-select-option>
+                  } }
+                </ion-select>
+              </div>
+              }
+
+              <div class="ios-form-row">
+                <label for="movement-description">Descripción opcional</label>
+                <input
+                  id="movement-description"
+                  name="movementDescription"
+                  type="text"
+                  maxlength="150"
+                  [(ngModel)]="movementDescription"
+                />
+              </div>
+
+              @if (editing || receiptReview) {
+              <div class="ios-form-row">
+                <span class="ios-form-label">Fecha</span>
+                <app-ios-datetime-field id="movement-date" label="Fecha del movimiento" presentation="date" [(value)]="movementDate" />
+              </div>
+              <div class="ios-form-row">
+                <span class="ios-form-label">Hora</span>
+                <app-ios-datetime-field id="movement-time" label="Hora del movimiento" presentation="time" [clearable]="true" [(value)]="movementTime" />
+              </div>
+              }
+              @if (receiptIncomingCandidates.length || receiptIncomingId) {
+              <div class="ios-form-row">
+                <label id="receipt-incoming-label">Aviso de entrada en Nequi</label>
+                <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="receipt-incoming-label" id="receipt-incoming" name="receiptIncoming" [(ngModel)]="receiptIncomingId">
+                  <ion-select-option value="">Guardar sin vincular un aviso</ion-select-option>
+                  @for (candidate of receiptIncomingCandidates; track candidate.id) {
+                  <ion-select-option [value]="candidate.id">Vincular el abono de las {{ candidate.postedAt | date:'HH:mm:ss' }}</ion-select-option>
+                  }
+                </ion-select>
+              </div>
+              }
+
             </div>
-            }
-            }
-
-            <label for="movement-account">{{ movementType === 'transfer' ? 'Cuenta de origen' : 'Cuenta' }}</label>
-            <select
-              id="movement-account"
-              name="movementAccount"
-              [(ngModel)]="selectedAccountId"
-              (ngModelChange)="destinationAccountId = $event === destinationAccountId ? '' : destinationAccountId"
-              required
-            >
-              <option value="" disabled>Selecciona una cuenta</option>
-              @for (account of accounts(); track account.id) {
-              <option [value]="account.id">{{ account.name }}</option>
-              }
-            </select>
-
-            @if (movementType === 'transfer') {
-            <label for="movement-destination">Cuenta de destino</label>
-            <select id="movement-destination" name="movementDestination" [(ngModel)]="destinationAccountId" required>
-              <option value="" disabled>Selecciona una cuenta</option>
-              @for (account of accounts(); track account.id) { @if (account.id !== selectedAccountId) {
-              <option [value]="account.id">{{ account.name }}</option>
-              } }
-            </select>
-            }
-
-            <label for="movement-description">Descripción opcional</label>
-            <input
-              id="movement-description"
-              name="movementDescription"
-              type="text"
-              maxlength="150"
-              [(ngModel)]="movementDescription"
-            />
-
-            @if (editing || receiptReview) {
-            <label for="movement-date">Fecha</label>
-            <input id="movement-date" name="movementDate" type="date" [(ngModel)]="movementDate" required />
-            <label for="movement-time">Hora</label>
-            <input id="movement-time" name="movementTime" type="time" step="1" [(ngModel)]="movementTime" />
-            }
-            @if (receiptIncomingCandidates.length || receiptIncomingId) {
-            <label for="receipt-incoming">Aviso de entrada en Nequi</label>
-            <select id="receipt-incoming" name="receiptIncoming" [(ngModel)]="receiptIncomingId">
-              <option value="">Guardar sin vincular un aviso</option>
-              @for (candidate of receiptIncomingCandidates; track candidate.id) {
-              <option [value]="candidate.id">Vincular el abono de las {{ candidate.postedAt | date:'HH:mm:ss' }}</option>
-              }
-            </select>
-            }
-
-            <ion-button
+            <ion-button class="btn-primary-ios"
               type="submit"
               expand="block"
-              [disabled]="saving() || loading() || !selectedAccountId || (movementType === 'transfer' && !destinationAccountId) || (!!editing && !movementDate)"
+              [disabled]="saving() || loading() || !selectedAccountId || (movementType === 'transfer' && !destinationAccountId) || (receiptReview && !movementDate) || (!!editing && !movementDate)"
             >
               {{ saving() ? 'Guardando…' : editing ? 'Guardar cambios' : movementType === 'expense' ? 'Guardar gasto' :
               movementType === 'income' ? 'Guardar ingreso' : 'Guardar transferencia' }}
@@ -441,49 +485,54 @@
               {{ possibleBankDuplicate ? 'Ya lo registré' : 'Descartar aviso' }}
             </ion-button>
             }
-            @if (editing) {
-            <ion-button type="button" fill="clear" [disabled]="saving()" (click)="cancelEdit()"
-              >Cancelar edición</ion-button
-            >
-            }
           </form>
         </section>
         } @else if (dialog() === 'account') {
         <!-- CREAR CUENTAS -->
         <section class="form-section">
-          <h2>Nueva cuenta</h2>
-
           <form (ngSubmit)="createAccount()">
-            <label for="account-name">Nombre</label>
-            <input
-              id="account-name"
-              name="accountName"
-              type="text"
-              maxlength="60"
-              placeholder="Ej. Nequi"
-              [(ngModel)]="name"
-              required
-            />
+            <div class="hero-amount-input">
+              <label for="account-balance">Saldo inicial (COP)</label>
+              <div class="hero-amount-value">
+                <span aria-hidden="true">$</span>
+                <input
+                  id="account-balance"
+                  name="accountBalance"
+                  type="number"
+                  min="0"
+                  step="1"
+                  inputmode="numeric"
+                  placeholder="0"
+                  [(ngModel)]="openingBalance"
+                />
+              </div>
+            </div>
+            <div class="ios-form-group">
+              <div class="ios-form-row">
+                <label for="account-name">Nombre</label>
+                <input
+                  id="account-name"
+                  name="accountName"
+                  type="text"
+                  maxlength="60"
+                  placeholder="Ej. Nequi"
+                  [(ngModel)]="name"
+                  required
+                />
+              </div>
 
-            <label for="account-type">Tipo de cuenta</label>
-            <select id="account-type" name="accountType" [(ngModel)]="type">
-              <option value="wallet">Billetera digital</option>
-              <option value="bank">Banco</option>
-              <option value="cash">Efectivo</option>
-            </select>
+              <div class="ios-form-row">
+                <label id="account-type-label">Tipo de cuenta</label>
+                <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="account-type-label" id="account-type" name="accountType" [(ngModel)]="type">
+                  <ion-select-option value="wallet">Billetera digital</ion-select-option>
+                  <ion-select-option value="bank">Banco</ion-select-option>
+                  <ion-select-option value="cash">Efectivo</ion-select-option>
+                </ion-select>
+              </div>
 
-            <label for="account-balance">Saldo inicial (COP)</label>
-            <input
-              id="account-balance"
-              name="accountBalance"
-              type="number"
-              min="0"
-              step="1"
-              placeholder="Ej. 150000"
-              [(ngModel)]="openingBalance"
-            />
+            </div>
 
-            <ion-button type="submit" expand="block" [disabled]="saving() || loading() || !name.trim()">
+            <ion-button class="btn-primary-ios" type="submit" expand="block" [disabled]="saving() || loading() || !name.trim()">
               {{ saving() ? 'Guardando...' : 'Crear cuenta' }}
             </ion-button>
           </form>
@@ -491,11 +540,14 @@
 
         } @else if (dialog() === 'favorite') {
         <section class="form-section">
-          <h2>Guardar como favorito</h2>
           <form (ngSubmit)="saveFavorite()">
-            <label for="favorite-name">Nombre</label>
-            <input id="favorite-name" name="favoriteName" [(ngModel)]="favoriteName" required maxlength="150" />
-            <ion-button type="submit" [disabled]="saving() || !favoriteName.trim()">Guardar favorito</ion-button>
+            <div class="ios-form-group">
+              <div class="ios-form-row">
+                <label for="favorite-name">Nombre</label>
+                <input id="favorite-name" name="favoriteName" [(ngModel)]="favoriteName" required maxlength="150" />
+              </div>
+            </div>
+            <ion-button class="btn-primary-ios" type="submit" expand="block" [disabled]="saving() || !favoriteName.trim()">Guardar favorito</ion-button>
           </form>
         </section>
         }

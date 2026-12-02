@@ -35,3 +35,282 @@
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
 @import '@ionic/angular/css/palettes/dark.class.css';
+
+@font-face {
+  font-family: 'Inter';
+  src: url('./assets/fonts/inter-variable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+ion-app { font-variant-numeric: tabular-nums; }
+
+.pocket-panel {
+  border-radius: 20px;
+  background: var(--ion-card-background, var(--pocket-surface));
+  box-shadow: var(--pocket-card-shadow);
+}
+
+app-tabs .ion-page > ion-content.pocket-subpage {
+  --padding-bottom: max(100px, var(--pocket-nav-clearance));
+}
+
+:is(form, ion-modal, .ios-form-group) :is(input, select, ion-input, ion-select) {
+  -webkit-appearance: none;
+  appearance: none;
+  border: none !important;
+  outline: none !important;
+  background: transparent;
+  --background: transparent;
+  --border-width: 0;
+  --highlight-height: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.ios-form-group {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--ion-card-background);
+  box-shadow: var(--pocket-form-shadow);
+}
+
+.ios-form-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 50px;
+  padding: 0 16px;
+  border-bottom: 0.5px solid rgb(128 128 128 / 16%);
+  font-size: 15px;
+}
+
+.ios-form-row:last-child { border-bottom: 0; }
+
+.ios-form-row > :is(label, .ios-form-label) {
+  flex: 0 1 auto;
+  color: var(--ion-text-color);
+  font-weight: 500;
+}
+
+.ios-form-row > :is(input, select, ion-input, ion-select) {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  color: var(--pocket-muted);
+  text-align: end;
+}
+
+.ios-form-row > :is(.history-search, input[type='file']) { text-align: start; }
+
+.ios-form-row > input[type='file'] {
+  align-content: center;
+}
+
+.ios-form-row > input[type='file']::file-selector-button {
+  margin-inline-end: 0.6rem;
+  padding: 0.55rem 0.7rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--pocket-field-fill);
+  color: var(--ion-color-primary);
+  font: inherit;
+}
+
+.ios-form-row > ion-select {
+  --padding-start: 0;
+  --padding-end: 0;
+  justify-content: flex-end;
+  width: auto;
+}
+
+.ios-form-row > ion-select::part(container) {
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.ios-form-row > ion-select::part(icon) {
+  margin-inline-start: 6px;
+  color: var(--pocket-muted);
+  opacity: 0.8;
+}
+
+.ios-form-row app-ios-datetime-field {
+  min-width: 0;
+  color: var(--pocket-muted);
+}
+
+.ios-form-row ion-datetime-button::part(native) {
+  min-height: 44px;
+  padding-inline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+ion-action-sheet.ios {
+  --background: var(--ion-card-background);
+  --button-color: var(--ion-color-primary);
+  --color: var(--pocket-muted);
+  font-family: var(--ion-font-family);
+}
+
+ion-action-sheet.ios .action-sheet-group { border-radius: 20px; }
+
+ion-modal.ios-datetime-modal {
+  --width: min(calc(100% - 24px), 350px);
+  --height: fit-content;
+  --border-radius: 22px;
+  --background: var(--ion-card-background);
+}
+
+ion-datetime.ios {
+  --background: var(--ion-card-background);
+  --wheel-highlight-background: var(--pocket-field-fill);
+  --wheel-fade-background-rgb: var(--pocket-card-rgb);
+  max-width: none;
+  width: 100%;
+  border-radius: 22px;
+  color: var(--ion-text-color);
+  font-family: var(--ion-font-family);
+}
+
+.ios-form-row:focus-within {
+  background-color: var(--pocket-field-fill);
+  box-shadow: inset 3px 0 var(--ion-color-primary);
+}
+
+.hero-amount-input {
+  padding: 20px 0 28px;
+  text-align: center;
+}
+
+.hero-amount-input label {
+  display: block;
+  color: var(--pocket-muted);
+}
+
+.hero-amount-value {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.35em;
+  max-width: 100%;
+  margin-top: 8px;
+  font-size: 44px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1px;
+}
+
+.hero-amount-value span { color: var(--pocket-muted); }
+
+.hero-amount-value input {
+  width: min(7ch, 72vw);
+  min-width: 1ch;
+  max-width: 100%;
+  padding: 0;
+  text-align: center;
+  -moz-appearance: textfield;
+}
+
+@supports (field-sizing: content) {
+  .hero-amount-value input { width: auto; field-sizing: content; }
+}
+
+.hero-amount-value input::-webkit-inner-spin-button,
+.hero-amount-value input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+.hero-amount-value:focus-within { box-shadow: 0 2px var(--ion-color-primary); }
+
+.btn-primary-ios {
+  height: 52px;
+  margin-top: 20px;
+  border: 0;
+  border-radius: 16px;
+  --border-radius: 16px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+button.btn-primary-ios {
+  padding-inline: 1rem;
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+}
+
+button.btn-primary-ios:disabled { opacity: 0.55; }
+
+ion-modal.ios-form-modal {
+  --background: var(--ion-background-color);
+  --border-radius: 24px 24px 0 0;
+}
+
+.ios-form-modal ion-content,
+.ios-form-modal ion-toolbar {
+  --background: var(--ion-background-color);
+  --border-width: 0;
+}
+
+.ios-form-modal ion-toolbar {
+  --background: transparent;
+  --border-color: transparent;
+  padding-top: 12px;
+}
+
+.ios-form-modal ion-header::after { display: none; }
+
+.ios-form-modal ion-title h2 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 750;
+  text-overflow: ellipsis;
+}
+
+ion-content {
+  --background: radial-gradient(var(--pocket-dot) 1px, transparent 1px) 0 0 / 16px 16px var(--ion-background-color);
+}
+
+ion-header ion-toolbar {
+  --background: var(--ion-background-color);
+  --border-width: 0;
+}
+
+ion-toolbar ion-title {
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+ion-list.list-ios.list-inset,
+ion-list.list-md.list-inset {
+  --ion-item-background: var(--pocket-surface);
+  margin: 0;
+  border-radius: 20px;
+  background: var(--pocket-surface);
+}
+
+ion-item {
+  --border-width: 0;
+  --inner-border-width: 0;
+}
+
+ion-list.list-inset ion-item::part(native) {
+  background-color: var(--pocket-surface);
+}
+
+ion-button {
+  --border-radius: 12px;
+  font-weight: 650;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: 3px;
+}

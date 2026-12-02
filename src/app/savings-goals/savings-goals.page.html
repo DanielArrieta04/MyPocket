@@ -5,24 +5,32 @@
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding">
+<ion-content class="ion-padding pocket-subpage">
   <form #goalForm="ngForm" (ngSubmit)="save()">
     <h2>{{ editingId ? 'Actualizar meta' : 'Nueva meta' }}</h2>
-    <label for="goal-name">Nombre</label>
-    <input id="goal-name" name="name" [(ngModel)]="name" placeholder="Ej. Seguro de la moto" maxlength="60" required />
-    <label for="goal-target">Objetivo (COP)</label>
-    <input id="goal-target" name="target" [(ngModel)]="target" type="number" min="1" step="1" required />
-    <label for="goal-saved">Ahorro acumulado (COP)</label>
-    <input id="goal-saved" name="saved" [(ngModel)]="saved" type="number" min="0" step="1" required />
+    <div class="ios-form-group">
+      <div class="ios-form-row">
+        <label for="goal-name">Nombre</label>
+        <input id="goal-name" name="name" [(ngModel)]="name" placeholder="Ej. Seguro de la moto" maxlength="60" required />
+      </div>
+      <div class="ios-form-row">
+        <label for="goal-target">Objetivo (COP)</label>
+        <input id="goal-target" name="target" [(ngModel)]="target" type="number" min="1" step="1" required />
+      </div>
+      <div class="ios-form-row">
+        <label for="goal-saved">Ahorro acumulado (COP)</label>
+        <input id="goal-saved" name="saved" [(ngModel)]="saved" type="number" min="0" step="1" required />
+      </div>
+    </div>
     <div>
-      <ion-button type="submit" [disabled]="busy() || goalForm.invalid">Guardar meta</ion-button>
+      <ion-button class="btn-primary-ios" type="submit" [disabled]="busy() || goalForm.invalid">Guardar meta</ion-button>
       @if (editingId) { <ion-button type="button" fill="clear" [disabled]="busy()" (click)="reset()">Cancelar</ion-button> }
     </div>
   </form>
   @if (error()) { <p role="alert">{{ error() }}</p> }
 
   @for (goal of goals(); track goal.id) {
-    <article>
+    <article class="pocket-panel">
       <h2>{{ goal.name }}</h2>
       <p>{{ currency.format(goal.saved) }} de {{ currency.format(goal.target) }} · {{ percent.format(goal.saved / goal.target) }}</p>
       <progress [attr.aria-label]="'Avance de ' + goal.name" [max]="goal.target" [value]="goal.saved > goal.target ? goal.target : goal.saved"></progress>
