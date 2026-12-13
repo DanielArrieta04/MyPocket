@@ -1,7 +1,7 @@
-import { isCopAmount } from '../models/currency';
 import { inject, Injectable } from '@angular/core';
 
 import { DatabaseService } from '../database/database.service';
+import { isCopAmount } from '../models/currency';
 
 import { CategoryService } from './category.service';
 
@@ -31,16 +31,16 @@ export class BudgetService {
     }
 
     const db = await this.database.getConnection();
-    const existing = await db.query(
-      'SELECT 1 FROM monthly_budgets WHERE month = ? AND category_id = ?;',
-      [budget.month, budget.categoryId]
-    );
+    const existing = await db.query('SELECT 1 FROM monthly_budgets WHERE month = ? AND category_id = ?;', [
+      budget.month,
+      budget.categoryId,
+    ]);
     await this.categories.validateSelection(budget.categoryId, 'expense', !!existing.values?.length);
 
     await db.run(
       `INSERT INTO monthly_budgets (month, category_id, amount) VALUES (?, ?, ?)
        ON CONFLICT(month, category_id) DO UPDATE SET amount = excluded.amount;`,
-      [budget.month, budget.categoryId, budget.amount]
+      [budget.month, budget.categoryId, budget.amount],
     );
     await this.database.save();
   }

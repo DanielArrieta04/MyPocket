@@ -1,14 +1,6 @@
+export type TransactionType = 'income' | 'expense' | 'transfer_in' | 'transfer_out';
 
-export type TransactionType =
-  | 'income'
-  | 'expense'
-  | 'transfer_in'
-  | 'transfer_out';
-
-export type TransactionSource =
-  | 'manual'
-  | 'import'
-  | 'bank';
+export type TransactionSource = 'manual' | 'import' | 'bank';
 
 export interface Transaction {
   id: string;

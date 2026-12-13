@@ -1,12 +1,11 @@
-import { isCopAmount, pesosToCents } from '../models/currency';
-
 import { inject, Injectable } from '@angular/core';
 
 import { DatabaseService } from '../database/database.service';
 import type { Account, AccountType } from '../models/account.model';
+import { isCopAmount, pesosToCents } from '../models/currency';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class AccountService {
   private readonly database = inject(DatabaseService);
@@ -28,12 +27,7 @@ export class AccountService {
     return (result.values ?? []) as Account[];
   }
 
-  async create(
-    name: string,
-    type: AccountType,
-    openingBalance: number
-  ): Promise<Account> {
-
+  async create(name: string, type: AccountType, openingBalance: number): Promise<Account> {
     const cleanName = name.trim();
 
     if (!cleanName) {
@@ -49,7 +43,7 @@ export class AccountService {
       name: cleanName,
       type,
       openingBalance,
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
     };
 
     const db = await this.database.getConnection();
@@ -58,13 +52,7 @@ export class AccountService {
       `INSERT INTO accounts
        (id, name, type, opening_balance, created_at)
        VALUES (?, ?, ?, ?, ?);`,
-      [
-        account.id,
-        account.name,
-        account.type,
-        account.openingBalance,
-        account.createdAt
-      ]
+      [account.id, account.name, account.type, account.openingBalance, account.createdAt],
     );
 
     await this.database.save();
@@ -81,7 +69,7 @@ export class AccountService {
         SELECT SUM(CASE WHEN type IN ('income', 'transfer_in') THEN 1 ELSE -1 END * ROUND(amount * 100))
         FROM transactions WHERE account_id = accounts.id
       ), 0)) / 100.0 WHERE id = ?;`,
-      [pesosToCents(balance), id]
+      [pesosToCents(balance), id],
     );
     await this.database.save();
   }

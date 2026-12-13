@@ -17,23 +17,27 @@ describe('Tab1Page', () => {
   beforeEach(async () => {
     transactions.set([]);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), {
-        provide: FinanceStore,
-        useValue: {
-          accounts: signal([]),
-          categories: signal([]),
-          categoryNames: signal(new Map()),
-          loading: signal(false),
-          totalBalance: signal(0),
-          totalIncome: signal(0),
-          totalExpenses: signal(0),
-          transactions,
-          load: async () => {},
+      providers: [
+        provideRouter([]),
+        {
+          provide: FinanceStore,
+          useValue: {
+            accounts: signal([]),
+            categories: signal([]),
+            categoryNames: signal(new Map()),
+            loading: signal(false),
+            totalBalance: signal(0),
+            totalIncome: signal(0),
+            totalExpenses: signal(0),
+            transactions,
+            load: async () => {},
+          },
         },
-      }, {
-        provide: BudgetService,
-        useValue: { getAll: async () => [{ month: '2026-11', categoryId: 'food', amount: 500000 }] },
-      }],
+        {
+          provide: BudgetService,
+          useValue: { getAll: async () => [{ month: '2026-11', categoryId: 'food', amount: 500000 }] },
+        },
+      ],
     });
     fixture = TestBed.createComponent(Tab1Page);
     component = fixture.componentInstance;
@@ -46,9 +50,17 @@ describe('Tab1Page', () => {
 
   it('projects the budget after editing an expense without counting it twice', async () => {
     const movement: Transaction = {
-      id: 'expense', accountId: 'account', type: 'expense', amount: 380000,
-      description: 'Mercado', date: '2026-11-22', createdAt: '2026-11-22',
-      transferId: null, source: 'manual', categoryId: 'food', externalId: null,
+      id: 'expense',
+      accountId: 'account',
+      type: 'expense',
+      amount: 380000,
+      description: 'Mercado',
+      date: '2026-11-22',
+      createdAt: '2026-11-22',
+      transferId: null,
+      source: 'manual',
+      categoryId: 'food',
+      externalId: null,
     };
     transactions.set([movement, { ...movement, id: 'october', date: '2026-10-31' }]);
     component.editMovement(movement);
@@ -62,9 +74,17 @@ describe('Tab1Page', () => {
 
   it('combines search, account and date filters without duplicating a transfer', () => {
     const movement: Transaction = {
-      id: 'out', accountId: 'origin', type: 'transfer_out', amount: 100,
-      description: 'Nómina', date: '2026-11-22', createdAt: '2026-11-22',
-      transferId: 'pair', source: 'manual', categoryId: null, externalId: null,
+      id: 'out',
+      accountId: 'origin',
+      type: 'transfer_out',
+      amount: 100,
+      description: 'Nómina',
+      date: '2026-11-22',
+      createdAt: '2026-11-22',
+      transferId: 'pair',
+      source: 'manual',
+      categoryId: null,
+      externalId: null,
     };
     transactions.set([
       movement,
@@ -75,10 +95,10 @@ describe('Tab1Page', () => {
     component.setFilter('accountId', 'destination');
     component.setFilter('type', 'transfer');
     component.setFilter('to', '2026-11-22');
-    expect(component.filteredHistory().map(item => item.id)).toEqual(['out']);
+    expect(component.filteredHistory().map((item) => item.id)).toEqual(['out']);
     component.setFilter('to', '2026-11-21');
     expect(component.filteredHistory()).toEqual([]);
     component.clearFilters();
-    expect(component.filteredHistory().map(item => item.id)).toEqual(['out', 'expense']);
+    expect(component.filteredHistory().map((item) => item.id)).toEqual(['out', 'expense']);
   });
 });

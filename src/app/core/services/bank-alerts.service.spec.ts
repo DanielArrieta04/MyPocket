@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { mayBeFromDavivienda, suggestNequiToNu, type BankDraft } from './bank-alerts.service';
 
 describe('suggestNequiToNu', () => {
@@ -24,7 +25,12 @@ describe('suggestNequiToNu', () => {
 describe('Davivienda login hint', () => {
   const login = 1000;
   const incoming: BankDraft = {
-    id: 'incoming', bank: 'Nequi', breb: true, direction: 'income', amount: 1000, postedAt: login + 89_000,
+    id: 'incoming',
+    bank: 'Nequi',
+    breb: true,
+    direction: 'income',
+    amount: 1000,
+    postedAt: login + 89_000,
   };
 
   it('suggests reviewing an actual incoming payment shortly after login', () => {

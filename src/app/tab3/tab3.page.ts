@@ -1,20 +1,45 @@
 import { formatDate } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActionSheetController, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, IonSelect, IonSelectOption } from '@ionic/angular';
-import { IosDatetimeFieldComponent } from '../ui/ios-datetime-field.component';
+import {
+  ActionSheetController,
+  IonBackButton,
+  IonButton,
+  IonButtons,
+  IonContent,
+  IonHeader,
+  IonIcon,
+  IonTitle,
+  IonToolbar,
+  IonSelect,
+  IonSelectOption,
+} from '@ionic/angular';
 import { ellipsisHorizontal } from 'ionicons/icons';
 
 import { copCurrency } from '../core/models/currency';
 import type { RecurringMovement } from '../core/models/recurring-movement.model';
 import { RecurringMovementService } from '../core/services/recurring-movement.service';
 import { FinanceStore } from '../core/store/finance.store';
+import { IosDatetimeFieldComponent } from '../ui/ios-datetime-field.component';
 
 @Component({
   selector: 'app-tab3',
   templateUrl: 'tab3.page.html',
   styleUrls: ['tab3.page.scss'],
-  imports: [IosDatetimeFieldComponent, IonSelect, IonSelectOption, FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar],
+  imports: [
+    IosDatetimeFieldComponent,
+    IonSelect,
+    IonSelectOption,
+    FormsModule,
+    IonBackButton,
+    IonButton,
+    IonButtons,
+    IonContent,
+    IonHeader,
+    IonIcon,
+    IonTitle,
+    IonToolbar,
+  ],
 })
 export class Tab3Page {
   private readonly finance = inject(FinanceStore);
@@ -65,12 +90,16 @@ export class Tab3Page {
     if (this.saving() || this.editing || this.resumingId) return;
 
     switch (data) {
-      case 'edit': this.edit(rule, editor); break;
+      case 'edit':
+        this.edit(rule, editor);
+        break;
       case 'toggle':
         if (rule.paused) this.startResume(rule);
         else await this.pause(rule);
         break;
-      case 'skip': await this.skip(rule); break;
+      case 'skip':
+        await this.skip(rule);
+        break;
     }
     this.changeDetector.markForCheck();
   }
@@ -116,11 +145,18 @@ export class Tab3Page {
 
   async save(): Promise<void> {
     await this.run(async () => {
-      await this.recurring.save({
-        description: this.description, type: this.type, accountId: this.accountId,
-        categoryId: this.categoryId || null, frequency: this.frequency,
-        startDate: this.startDate, amount: this.amount ?? 0,
-      }, this.editing ?? undefined);
+      await this.recurring.save(
+        {
+          description: this.description,
+          type: this.type,
+          accountId: this.accountId,
+          categoryId: this.categoryId || null,
+          frequency: this.frequency,
+          startDate: this.startDate,
+          amount: this.amount ?? 0,
+        },
+        this.editing ?? undefined,
+      );
       this.cancelEdit();
     });
   }
@@ -164,8 +200,8 @@ export class Tab3Page {
   async confirm(rule: RecurringMovement): Promise<void> {
     if (rule.paused || rule.nextDate > this.currentDate()) return;
     await this.run(async () => {
-      const amount = this.confirmationAmounts[rule.id] === undefined
-        ? rule.amount : this.confirmationAmounts[rule.id] ?? 0;
+      const amount =
+        this.confirmationAmounts[rule.id] === undefined ? rule.amount : (this.confirmationAmounts[rule.id] ?? 0);
       await this.finance.confirmRecurring(rule, amount);
       delete this.confirmationAmounts[rule.id];
     });

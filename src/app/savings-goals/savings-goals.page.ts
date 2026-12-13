@@ -65,8 +65,9 @@ export class SavingsGoalsPage {
     this.error.set('');
     try {
       await this.service.save(goal);
-      this.goals.update(goals => [...goals.filter(item => item.id !== goal.id), goal]
-        .sort((a, b) => a.name.localeCompare(b.name, 'es')));
+      this.goals.update((goals) =>
+        [...goals.filter((item) => item.id !== goal.id), goal].sort((a, b) => a.name.localeCompare(b.name, 'es')),
+      );
       this.reset();
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'No se pudo guardar la meta.');

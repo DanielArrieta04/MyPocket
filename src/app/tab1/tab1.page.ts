@@ -1,4 +1,3 @@
-
 import { CommonModule, formatDate } from '@angular/common';
 import { Component, computed, effect, HostListener, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
@@ -20,7 +19,7 @@ import {
   IonSelect,
   IonSelectOption,
   IonTitle,
-  IonToolbar
+  IonToolbar,
 } from '@ionic/angular';
 import { addOutline, closeOutline, createOutline, openOutline, star, starOutline, trashOutline } from 'ionicons/icons';
 
@@ -28,7 +27,12 @@ import type { Account, AccountType } from '../core/models/account.model';
 import { localMonth, movementMonth } from '../core/models/calendar-month';
 import { copCurrency, isCopAmount, pesosToCents } from '../core/models/currency';
 import type { Transaction } from '../core/models/transaction.model';
-import { BankAlertsService, mayBeFromDavivienda, suggestNequiToNu, type BankDraft } from '../core/services/bank-alerts.service';
+import {
+  BankAlertsService,
+  mayBeFromDavivienda,
+  suggestNequiToNu,
+  type BankDraft,
+} from '../core/services/bank-alerts.service';
 import { BudgetService } from '../core/services/budget.service';
 import type { MonthlyBudget } from '../core/services/budget.service';
 import { ExpenseFavoriteService } from '../core/services/expense-favorite.service';
@@ -39,8 +43,8 @@ import { QuickMovementService } from '../core/services/quick-movement.service';
 import { RecurringMovementService } from '../core/services/recurring-movement.service';
 import { parseReceipt, SharedReceiptService } from '../core/services/shared-receipt.service';
 import type { MovementType } from '../core/services/transaction.service';
-import { IosDatetimeFieldComponent } from '../ui/ios-datetime-field.component';
 import { FinanceStore } from '../core/store/finance.store';
+import { IosDatetimeFieldComponent } from '../ui/ios-datetime-field.component';
 
 const EMPTY_FILTERS = {
   description: '',
@@ -52,7 +56,11 @@ const EMPTY_FILTERS = {
 };
 
 function normalizeSearch(value: string): string {
-  return value.trim().toLocaleLowerCase('es').normalize('NFD').replace(/\p{Diacritic}/gu, '');
+  return value
+    .trim()
+    .toLocaleLowerCase('es')
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '');
 }
 
 @Component({
@@ -61,27 +69,26 @@ function normalizeSearch(value: string): string {
   styleUrls: ['./tab1.page.scss'],
   standalone: true,
   imports: [
-  IosDatetimeFieldComponent,
-  CommonModule,
-  FormsModule,
-  IonButton,
-  IonContent,
-  IonHeader,
-  IonIcon,
-  IonItem,
-  IonItemOption,
-  IonItemOptions,
-  IonItemSliding,
-  IonList,
-  IonButtons,
-  IonModal,
-  IonSelect,
-  IonSelectOption,
-  IonTitle,
-  IonToolbar,
-  RouterLink
-]
-
+    IosDatetimeFieldComponent,
+    CommonModule,
+    FormsModule,
+    IonButton,
+    IonContent,
+    IonHeader,
+    IonIcon,
+    IonItem,
+    IonItemOption,
+    IonItemOptions,
+    IonItemSliding,
+    IonList,
+    IonButtons,
+    IonModal,
+    IonSelect,
+    IonSelectOption,
+    IonTitle,
+    IonToolbar,
+    RouterLink,
+  ],
 })
 export class Tab1Page implements OnInit {
   private readonly finance = inject(FinanceStore);
@@ -95,15 +102,17 @@ export class Tab1Page implements OnInit {
   readonly pendingReceipt = this.sharedReceipt.receipt;
   private readonly budgets = signal<MonthlyBudget[]>([]);
   private readonly route = inject(ActivatedRoute, { optional: true });
-  private readonly query = this.route ? toSignal(this.route.queryParamMap, {
-    initialValue: this.route.snapshot.queryParamMap,
-  }) : null;
+  private readonly query = this.route
+    ? toSignal(this.route.queryParamMap, {
+        initialValue: this.route.snapshot.queryParamMap,
+      })
+    : null;
   readonly historyOnly = this.route?.snapshot.data['historyOnly'] === true;
-  readonly focusedMovementId = computed(() => this.historyOnly ? this.query?.()?.get('movement') : null);
+  readonly focusedMovementId = computed(() => (this.historyOnly ? this.query?.()?.get('movement') : null));
   private pendingFeedback: MovementFeedback | null = null;
   readonly dialog = signal<'movement' | 'account' | 'favorite' | null>(null);
   readonly favorites = this.favoriteService.favorites;
-  readonly favoriteIds = computed(() => new Set(this.favorites().map(item => item.id)));
+  readonly favoriteIds = computed(() => new Set(this.favorites().map((item) => item.id)));
   readonly pendingRecurring = signal(0);
   readonly addIcon = addOutline;
   readonly editIcon = createOutline;
@@ -116,8 +125,8 @@ export class Tab1Page implements OnInit {
   readonly accounts = this.finance.accounts;
   readonly transactions = this.finance.transactions;
   readonly bankDrafts = computed(() => {
-    const saved = new Set(this.transactions().map(movement => movement.id));
-    return this.bankAlerts.drafts().filter(draft => !saved.has(draft.id));
+    const saved = new Set(this.transactions().map((movement) => movement.id));
+    return this.bankAlerts.drafts().filter((draft) => !saved.has(draft.id));
   });
   private readonly separatedTransfers = signal(new Set<string>());
   readonly suggestedTransfers = computed(() => {
@@ -127,8 +136,8 @@ export class Tab1Page implements OnInit {
   });
   readonly bankReviewRows = computed(() => {
     const suggestions = this.suggestedTransfers();
-    const groupedOutgoing = new Set(Array.from(suggestions.values(), draft => draft.id));
-    return this.bankDrafts().filter(draft => !groupedOutgoing.has(draft.id));
+    const groupedOutgoing = new Set(Array.from(suggestions.values(), (draft) => draft.id));
+    return this.bankDrafts().filter((draft) => !groupedOutgoing.has(draft.id));
   });
   readonly bankReviewGroups = computed(() => {
     const groups = new Map<string, BankDraft[]>();
@@ -152,16 +161,16 @@ export class Tab1Page implements OnInit {
   readonly history = computed(() => {
     const pairedTransfers = new Set(
       this.transactions()
-        .filter(movement => movement.type === 'transfer_out')
-        .map(movement => movement.transferId)
+        .filter((movement) => movement.type === 'transfer_out')
+        .map((movement) => movement.transferId),
     );
-    return this.transactions().filter(movement =>
-      movement.type !== 'transfer_in' || !movement.transferId ||
-      !pairedTransfers.has(movement.transferId)
+    return this.transactions().filter(
+      (movement) =>
+        movement.type !== 'transfer_in' || !movement.transferId || !pairedTransfers.has(movement.transferId),
     );
   });
   readonly filters = signal(EMPTY_FILTERS);
-  readonly hasFilters = computed(() => Object.values(this.filters()).some(value => value.trim()));
+  readonly hasFilters = computed(() => Object.values(this.filters()).some((value) => value.trim()));
   readonly invalidDateRange = computed(() => {
     const { from, to } = this.filters();
     return !!from && !!to && from > to;
@@ -170,11 +179,12 @@ export class Tab1Page implements OnInit {
     const { description, accountId, categoryId, type, from, to } = this.filters();
     if (this.invalidDateRange()) return [];
     const query = normalizeSearch(description);
-    return this.history().filter(movement => {
+    return this.history().filter((movement) => {
       const isTransfer = movement.type === 'transfer_out' || movement.type === 'transfer_in';
-      const destinationId = movement.type === 'transfer_out' && movement.transferId
-        ? this.transferDestinations().get(movement.transferId)
-        : undefined;
+      const destinationId =
+        movement.type === 'transfer_out' && movement.transferId
+          ? this.transferDestinations().get(movement.transferId)
+          : undefined;
       if (accountId && accountId !== movement.accountId && accountId !== destinationId) return false;
       if (type && type !== (isTransfer ? 'transfer' : movement.type)) return false;
       if (categoryId && categoryId !== (movement.categoryId ?? 'uncategorized')) return false;
@@ -188,11 +198,13 @@ export class Tab1Page implements OnInit {
   });
   readonly visibleHistory = computed(() => {
     const id = this.focusedMovementId();
-    if (id) return this.history().filter(movement => movement.id === id);
+    if (id) return this.history().filter((movement) => movement.id === id);
     return this.historyOnly ? this.filteredHistory() : this.history().slice(0, 5);
   });
   private readonly historyDate = new Intl.DateTimeFormat('es-CO', {
-    day: 'numeric', month: 'long', year: 'numeric',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
   });
   readonly historyGroups = computed(() => {
     const groups = new Map<string, Transaction[]>();
@@ -203,7 +215,9 @@ export class Tab1Page implements OnInit {
       groups.set(day, list);
     }
     return Array.from(groups, ([day, movements]) => ({
-      day, movements, label: day ? this.historyDate.format(new Date(day + 'T12:00:00')) : '',
+      day,
+      movements,
+      label: day ? this.historyDate.format(new Date(day + 'T12:00:00')) : '',
     }));
   });
   readonly sheetBreakpoints = [0, 0.92, 1];
@@ -284,7 +298,8 @@ export class Tab1Page implements OnInit {
       const bank = receipt.bank ?? 'Nequi';
       this.receiptDestinationAccountId = receipt.destinationBank ? this.accountForBank(receipt.destinationBank) : '';
       this.selectedAccountId = text && (!shared.pdf || bank === 'Davivienda') ? this.accountForBank(bank) : '';
-      this.receiptHint = !text ? 'No se pudo leer este comprobante. Puedes completar los datos o cerrar la revisión.'
+      this.receiptHint = !text
+        ? 'No se pudo leer este comprobante. Puedes completar los datos o cerrar la revisión.'
         : receipt.amount === null || !receipt.date
           ? 'Completa los datos que faltan antes de guardar.'
           : 'Revisa los datos del comprobante antes de guardar.';
@@ -293,7 +308,7 @@ export class Tab1Page implements OnInit {
 
   private async openIncomeNotice(id: string): Promise<void> {
     await this.bankAlerts.refresh();
-    const draft = this.bankDrafts().find(item => item.id === id && item.direction === 'income');
+    const draft = this.bankDrafts().find((item) => item.id === id && item.direction === 'income');
     if (draft && this.accounts().length) {
       this.reviewBankDraft(draft, this.suggestedTransfers().get(id));
     } else if (this.quickMovement.floating()) {
@@ -312,24 +327,45 @@ export class Tab1Page implements OnInit {
   }
 
   get receiptIncomingCandidates(): BankDraft[] {
-    if (!this.sharedImageReview || this.movementType !== 'transfer' ||
-      this.destinationAccountId !== this.accountForBank('Nequi') || !this.destinationAccountId ||
-      !this.movementAmount || !this.movementDate || !this.movementTime) return [];
+    if (
+      !this.sharedImageReview ||
+      this.movementType !== 'transfer' ||
+      this.destinationAccountId !== this.accountForBank('Nequi') ||
+      !this.destinationAccountId ||
+      !this.movementAmount ||
+      !this.movementDate ||
+      !this.movementTime
+    )
+      return [];
     const receiptAt = new Date(this.movementDate + 'T' + this.movementTime).getTime();
-    return this.bankDrafts().filter(draft =>
-      (draft.bank ?? 'Nequi') === 'Nequi' && draft.direction === 'income' &&
-      draft.amount === this.movementAmount && Math.abs(draft.postedAt - receiptAt) <= 2 * 60 * 1000
+    return this.bankDrafts().filter(
+      (draft) =>
+        (draft.bank ?? 'Nequi') === 'Nequi' &&
+        draft.direction === 'income' &&
+        draft.amount === this.movementAmount &&
+        Math.abs(draft.postedAt - receiptAt) <= 2 * 60 * 1000,
     );
   }
 
   get receiptCandidates(): BankDraft[] {
-    if (!this.sharedImageReview || this.bankDraft || this.movementType !== 'expense' || !this.movementDate ||
-      !this.movementAmount || !this.selectedAccountId || this.selectedAccountId !== this.accountForBank('Nequi')) return [];
+    if (
+      !this.sharedImageReview ||
+      this.bankDraft ||
+      this.movementType !== 'expense' ||
+      !this.movementDate ||
+      !this.movementAmount ||
+      !this.selectedAccountId ||
+      this.selectedAccountId !== this.accountForBank('Nequi')
+    )
+      return [];
     const receiptAt = this.movementTime ? new Date(this.movementDate + 'T' + this.movementTime).getTime() : null;
-    return this.bankDrafts().filter(draft =>
-      (draft.bank ?? 'Nequi') === 'Nequi' && draft.direction === 'expense' && draft.amount === null &&
-      formatDate(draft.postedAt, 'yyyy-MM-dd', 'en-US') === this.movementDate &&
-      (receiptAt === null || Math.abs(draft.postedAt - receiptAt) <= 10 * 60 * 1000)
+    return this.bankDrafts().filter(
+      (draft) =>
+        (draft.bank ?? 'Nequi') === 'Nequi' &&
+        draft.direction === 'expense' &&
+        draft.amount === null &&
+        formatDate(draft.postedAt, 'yyyy-MM-dd', 'en-US') === this.movementDate &&
+        (receiptAt === null || Math.abs(draft.postedAt - receiptAt) <= 10 * 60 * 1000),
     );
   }
 
@@ -344,7 +380,9 @@ export class Tab1Page implements OnInit {
   private favoriteMovement: Transaction | null = null;
 
   private accountForBank(bank: 'Nequi' | 'Nu' | 'Davivienda'): string {
-    const accounts = this.accounts().filter(account => account.name.toLowerCase().split(/\W+/).includes(bank.toLowerCase()));
+    const accounts = this.accounts().filter((account) =>
+      account.name.toLowerCase().split(/\W+/).includes(bank.toLowerCase()),
+    );
     return accounts.length === 1 ? accounts[0].id : '';
   }
 
@@ -374,19 +412,22 @@ export class Tab1Page implements OnInit {
     const bank = draft.bank ?? 'Nequi';
     this.bankAccountId = this.accountForBank(bank);
     this.selectedAccountId = this.bankAccountId;
-    this.receiptHint = draft.amount === null
-      ? 'El aviso no trae el importe. Busca el envío en Nequi a la hora indicada y comparte su captura con MyPocket.'
-      : 'Aviso de ' + bank + '. Verifica la fecha y el tipo antes de guardar.';
+    this.receiptHint =
+      draft.amount === null
+        ? 'El aviso no trae el importe. Busca el envío en Nequi a la hora indicada y comparte su captura con MyPocket.'
+        : 'Aviso de ' + bank + '. Verifica la fecha y el tipo antes de guardar.';
     if (draft.displayedAmount) {
-      this.receiptHint = draft.amount === null
-        ? 'Davivienda mostró ' + draft.displayedAmount + '. Completa el importe antes de guardar.'
-        : 'Revisa el importe y el tipo del movimiento de Davivienda.';
+      this.receiptHint =
+        draft.amount === null
+          ? 'Davivienda mostró ' + draft.displayedAmount + '. Completa el importe antes de guardar.'
+          : 'Revisa el importe y el tipo del movimiento de Davivienda.';
     }
     if (pair) {
       this.pairedBankDraft = pair;
       this.changeMovementType('transfer');
       this.selectedAccountId = this.accountForBank('Nequi');
-      this.receiptHint = 'Nequi reportó una salida y Nu una entrada por el mismo importe. Confirma si moviste plata entre tus cuentas.';
+      this.receiptHint =
+        'Nequi reportó una salida y Nu una entrada por el mismo importe. Confirma si moviste plata entre tus cuentas.';
     }
   }
 
@@ -405,21 +446,25 @@ export class Tab1Page implements OnInit {
   }
 
   separateBankDrafts(draft: BankDraft): void {
-    this.separatedTransfers.update(ids => new Set([...ids, draft.id]));
+    this.separatedTransfers.update((ids) => new Set([...ids, draft.id]));
   }
 
   get possibleBankDuplicate(): boolean {
     const draft = this.bankDraft;
     if (!draft) return false;
-    const accountId = this.movementType === 'transfer' && draft.direction === 'income'
-      ? this.destinationAccountId : this.selectedAccountId;
+    const accountId =
+      this.movementType === 'transfer' && draft.direction === 'income'
+        ? this.destinationAccountId
+        : this.selectedAccountId;
     const scannedDescription = normalizeSearch(draft.description ?? '');
     const direction = this.movementType === 'transfer' ? draft.direction : this.movementType;
-    return this.transactions().some(movement =>
-      movement.accountId === accountId && movement.amount === this.movementAmount &&
-      (movement.type === direction || movement.type === ('transfer_' + (direction === 'income' ? 'in' : 'out'))) &&
-      (!scannedDescription || normalizeSearch(movement.description) === scannedDescription) &&
-      formatDate(movement.date, 'yyyy-MM-dd', 'en-US') === this.movementDate
+    return this.transactions().some(
+      (movement) =>
+        movement.accountId === accountId &&
+        movement.amount === this.movementAmount &&
+        (movement.type === direction || movement.type === 'transfer_' + (direction === 'income' ? 'in' : 'out')) &&
+        (!scannedDescription || normalizeSearch(movement.description) === scannedDescription) &&
+        formatDate(movement.date, 'yyyy-MM-dd', 'en-US') === this.movementDate,
     );
   }
 
@@ -467,9 +512,11 @@ export class Tab1Page implements OnInit {
     this.selectedAccountId = favorite.accountId;
     this.destinationAccountId = '';
     this.movementDescription = favorite.description;
-    this.movementCategoryId = this.categories().some(category =>
-      category.id === favorite.categoryId && !category.archived
-    ) ? favorite.categoryId ?? '' : '';
+    this.movementCategoryId = this.categories().some(
+      (category) => category.id === favorite.categoryId && !category.archived,
+    )
+      ? (favorite.categoryId ?? '')
+      : '';
   }
 
   async removeFavorite(id: string): Promise<void> {
@@ -487,38 +534,43 @@ export class Tab1Page implements OnInit {
 
   get budgetPreview(): { available: number; projected: number | null } | null {
     if (this.movementType !== 'expense' || !this.movementCategoryId) return null;
-    const month = this.editing || this.receiptReview
-      ? this.movementDate.slice(0, 7)
-      : formatDate(new Date(), 'yyyy-MM', 'en-US');
-    const budget = this.budgets().find(item => item.month === month && item.categoryId === this.movementCategoryId);
+    const month =
+      this.editing || this.receiptReview ? this.movementDate.slice(0, 7) : formatDate(new Date(), 'yyyy-MM', 'en-US');
+    const budget = this.budgets().find((item) => item.month === month && item.categoryId === this.movementCategoryId);
     if (!budget) return null;
 
     let spent = 0;
     let replacedAmount = 0;
     for (const movement of this.transactions()) {
-      if (movement.type !== 'expense' || movement.categoryId !== budget.categoryId ||
-        formatDate(movement.date, 'yyyy-MM', 'en-US') !== month) continue;
+      if (
+        movement.type !== 'expense' ||
+        movement.categoryId !== budget.categoryId ||
+        formatDate(movement.date, 'yyyy-MM', 'en-US') !== month
+      )
+        continue;
       spent += pesosToCents(movement.amount);
       if (movement.id === this.editing?.id) replacedAmount = movement.amount;
     }
     const availableCents = pesosToCents(budget.amount) - spent;
     const available = availableCents / 100;
     const amount = this.movementAmount ?? 0;
-    const projected = isCopAmount(amount) && amount > 0
-      ? (availableCents + pesosToCents(replacedAmount) - pesosToCents(amount)) / 100 : null;
+    const projected =
+      isCopAmount(amount) && amount > 0
+        ? (availableCents + pesosToCents(replacedAmount) - pesosToCents(amount)) / 100
+        : null;
     return { available, projected };
   }
 
   private loadBudgetPreview(): void {
     this.budgets.set([]);
     void this.budgetService.getAll().then(
-      budgets => this.budgets.set(budgets),
-      () => this.budgets.set([])
+      (budgets) => this.budgets.set(budgets),
+      () => this.budgets.set([]),
     );
   }
 
   setFilter(field: keyof typeof EMPTY_FILTERS, value: string): void {
-    this.filters.update(filters => ({ ...filters, [field]: value }));
+    this.filters.update((filters) => ({ ...filters, [field]: value }));
   }
 
   clearFilters(): void {
@@ -529,9 +581,7 @@ export class Tab1Page implements OnInit {
     this.editing = movement;
     this.selectedAccountId = movement.accountId;
     this.destinationAccountId = destinationId ?? '';
-    this.movementType = movement.type === 'income' || movement.type === 'expense'
-      ? movement.type
-      : 'transfer';
+    this.movementType = movement.type === 'income' || movement.type === 'expense' ? movement.type : 'transfer';
     this.movementAmount = movement.amount;
     this.movementDescription = movement.description;
     this.movementCategoryId = movement.categoryId ?? '';
@@ -594,7 +644,7 @@ export class Tab1Page implements OnInit {
     try {
       const rules = await this.recurring.getAll();
       const today = formatDate(new Date(), 'yyyy-MM-dd', 'en-US');
-      this.pendingRecurring.set(rules.filter(rule => !rule.paused && rule.nextDate <= today).length);
+      this.pendingRecurring.set(rules.filter((rule) => !rule.paused && rule.nextDate <= today).length);
     } catch {
       this.pendingRecurring.set(0);
     }
@@ -646,8 +696,7 @@ export class Tab1Page implements OnInit {
     try {
       await this.finance.load();
 
-      this.selectedAccountId =
-        this.accounts()[0]?.id ?? '';
+      this.selectedAccountId = this.accounts()[0]?.id ?? '';
     } catch (error) {
       console.error(error);
       this.error.set('No se pudieron cargar los datos.');
@@ -659,9 +708,7 @@ export class Tab1Page implements OnInit {
   }
 
   getAccountName(accountId: string): string {
-    return this.accounts().find(
-      account => account.id === accountId
-    )?.name ?? 'Cuenta desconocida';
+    return this.accounts().find((account) => account.id === accountId)?.name ?? 'Cuenta desconocida';
   }
 
   formatMoney(value: number): string {
@@ -681,11 +728,7 @@ export class Tab1Page implements OnInit {
         this.closeDialog();
         return;
       }
-      const account = await this.finance.addAccount(
-        this.name,
-        this.type,
-        this.openingBalance ?? 0
-      );
+      const account = await this.finance.addAccount(this.name, this.type, this.openingBalance ?? 0);
 
       if (!this.selectedAccountId) {
         this.selectedAccountId = account.id;
@@ -696,11 +739,7 @@ export class Tab1Page implements OnInit {
       this.openingBalance = null;
       this.closeDialog();
     } catch (error) {
-      this.error.set(
-        error instanceof Error
-          ? error.message
-          : 'No se pudo crear la cuenta.'
-      );
+      this.error.set(error instanceof Error ? error.message : 'No se pudo crear la cuenta.');
     } finally {
       this.saving.set(false);
     }
@@ -720,22 +759,32 @@ export class Tab1Page implements OnInit {
       this.error.set('Selecciona la fecha del movimiento.');
       return;
     }
-    if (this.possibleBankDuplicate && !window.confirm('Hay un movimiento similar. ¿Guardar este como un movimiento distinto?')) return;
+    if (
+      this.possibleBankDuplicate &&
+      !window.confirm('Hay un movimiento similar. ¿Guardar este como un movimiento distinto?')
+    )
+      return;
 
     const bankDraftId = this.bankDraft?.id;
     const receiptIncomingId = this.receiptIncomingId || undefined;
-    if (receiptIncomingId && !this.receiptIncomingCandidates.some(draft => draft.id === receiptIncomingId)) {
+    if (receiptIncomingId && !this.receiptIncomingCandidates.some((draft) => draft.id === receiptIncomingId)) {
       this.error.set('El aviso vinculado ya no coincide. Revisa la selección antes de guardar.');
       return;
     }
     const pair = this.pairedBankDraft;
-    const pairedTransfer = pair && bankDraftId &&
+    const pairedTransfer =
+      pair &&
+      bankDraftId &&
       this.suggestedTransfers().get(bankDraftId)?.id === pair.id &&
-      this.movementType === 'transfer' && this.movementAmount === pair.amount &&
-      !!this.selectedAccountId && !!this.destinationAccountId &&
+      this.movementType === 'transfer' &&
+      this.movementAmount === pair.amount &&
+      !!this.selectedAccountId &&
+      !!this.destinationAccountId &&
       this.selectedAccountId !== this.destinationAccountId;
     if (pair && this.movementType === 'transfer' && !pairedTransfer) {
-      this.error.set('Cambió la coincidencia o los datos de la transferencia. Cierra el aviso y revisa los movimientos por separado.');
+      this.error.set(
+        'Cambió la coincidencia o los datos de la transferencia. Cierra el aviso y revisa los movimientos por separado.',
+      );
       return;
     }
 
@@ -749,8 +798,10 @@ export class Tab1Page implements OnInit {
       if (this.editing) {
         const original = this.editing.date;
         const originalTime = original.length > 10 ? formatDate(original, 'HH:mm:ss', 'en-US') : '';
-        const editedDate = this.movementDate === formatDate(original, 'yyyy-MM-dd', 'en-US') &&
-          this.movementTime === originalTime ? original : (date ?? original);
+        const editedDate =
+          this.movementDate === formatDate(original, 'yyyy-MM-dd', 'en-US') && this.movementTime === originalTime
+            ? original
+            : (date ?? original);
         movement = await this.finance.updateMovement(this.editing.id, {
           accountId: this.selectedAccountId,
           destinationId: this.destinationAccountId,
@@ -767,7 +818,7 @@ export class Tab1Page implements OnInit {
           this.movementDescription,
           date,
           pairedTransfer ? pair.id : bankDraftId,
-          pairedTransfer ? bankDraftId : receiptIncomingId
+          pairedTransfer ? bankDraftId : receiptIncomingId,
         );
       } else {
         movement = await this.finance.addMovement(
@@ -777,29 +828,25 @@ export class Tab1Page implements OnInit {
           this.movementDescription,
           this.movementCategoryId || null,
           date,
-          bankDraftId
+          bankDraftId,
         );
       }
 
-      const title = this.movementType === 'transfer'
-        ? `${this.getAccountName(this.selectedAccountId)} → ${this.getAccountName(this.destinationAccountId)}`
-        : movement.description || (movement.type === 'expense' ? 'Gasto guardado' : 'Ingreso guardado');
+      const title =
+        this.movementType === 'transfer'
+          ? `${this.getAccountName(this.selectedAccountId)} → ${this.getAccountName(this.destinationAccountId)}`
+          : movement.description || (movement.type === 'expense' ? 'Gasto guardado' : 'Ingreso guardado');
       this.pendingFeedback = { id: movement.id, title, amount: movement.amount };
-      const ids = [bankDraftId, pairedTransfer ? pair.id : receiptIncomingId]
-        .filter((id): id is string => !!id);
+      const ids = [bankDraftId, pairedTransfer ? pair.id : receiptIncomingId].filter((id): id is string => !!id);
       if (ids.length) {
-        const results = await Promise.allSettled(ids.map(id => this.bankAlerts.dismiss(id)));
-        if (results.some(result => result.status === 'rejected')) {
+        const results = await Promise.allSettled(ids.map((id) => this.bankAlerts.dismiss(id)));
+        if (results.some((result) => result.status === 'rejected')) {
           this.bankAlerts.error.set('Se guardó el movimiento. No se pudo quitar el aviso.');
         }
       }
       this.closeDialog();
     } catch (error) {
-      this.error.set(
-        error instanceof Error
-          ? error.message
-          : 'No se pudo guardar el movimiento.'
-      );
+      this.error.set(error instanceof Error ? error.message : 'No se pudo guardar el movimiento.');
     } finally {
       this.saving.set(false);
     }

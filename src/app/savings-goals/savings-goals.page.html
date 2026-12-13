@@ -11,7 +11,14 @@
     <div class="ios-form-group">
       <div class="ios-form-row">
         <label for="goal-name">Nombre</label>
-        <input id="goal-name" name="name" [(ngModel)]="name" placeholder="Ej. Seguro de la moto" maxlength="60" required />
+        <input
+          id="goal-name"
+          name="name"
+          [(ngModel)]="name"
+          placeholder="Ej. Seguro de la moto"
+          maxlength="60"
+          required
+        />
       </div>
       <div class="ios-form-row">
         <label for="goal-target">Objetivo (COP)</label>
@@ -23,21 +30,31 @@
       </div>
     </div>
     <div>
-      <ion-button class="btn-primary-ios" type="submit" [disabled]="busy() || goalForm.invalid">Guardar meta</ion-button>
-      @if (editingId) { <ion-button type="button" fill="clear" [disabled]="busy()" (click)="reset()">Cancelar</ion-button> }
+      <ion-button class="btn-primary-ios" type="submit" [disabled]="busy() || goalForm.invalid"
+        >Guardar meta</ion-button
+      >
+      @if (editingId) {
+      <ion-button type="button" fill="clear" [disabled]="busy()" (click)="reset()">Cancelar</ion-button> }
     </div>
   </form>
-  @if (error()) { <p role="alert">{{ error() }}</p> }
-
-  @for (goal of goals(); track goal.id) {
-    <article class="pocket-panel">
-      <h2>{{ goal.name }}</h2>
-      <p>{{ currency.format(goal.saved) }} de {{ currency.format(goal.target) }} · {{ percent.format(goal.saved / goal.target) }}</p>
-      <progress [attr.aria-label]="'Avance de ' + goal.name" [max]="goal.target" [value]="goal.saved > goal.target ? goal.target : goal.saved"></progress>
-      <p>{{ goal.saved >= goal.target ? 'Meta alcanzada' : 'Te faltan ' + currency.format(goal.target - goal.saved) }}</p>
-      <ion-button type="button" fill="clear" [disabled]="busy()" (click)="edit(goal)">Editar meta</ion-button>
-    </article>
-  } @empty {
-    @if (!busy()) { <p>Todavía no tienes metas de ahorro.</p> }
-  }
+  @if (error()) {
+  <p role="alert">{{ error() }}</p>
+  } @for (goal of goals(); track goal.id) {
+  <article class="pocket-panel">
+    <h2>{{ goal.name }}</h2>
+    <p>
+      {{ currency.format(goal.saved) }} de {{ currency.format(goal.target) }} · {{ percent.format(goal.saved /
+      goal.target) }}
+    </p>
+    <progress
+      [attr.aria-label]="'Avance de ' + goal.name"
+      [max]="goal.target"
+      [value]="goal.saved > goal.target ? goal.target : goal.saved"
+    ></progress>
+    <p>{{ goal.saved >= goal.target ? 'Meta alcanzada' : 'Te faltan ' + currency.format(goal.target - goal.saved) }}</p>
+    <ion-button type="button" fill="clear" [disabled]="busy()" (click)="edit(goal)">Editar meta</ion-button>
+  </article>
+  } @empty { @if (!busy()) {
+  <p>Todavía no tienes metas de ahorro.</p>
+  } }
 </ion-content>

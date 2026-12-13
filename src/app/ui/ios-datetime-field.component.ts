@@ -32,8 +32,12 @@ export class IosDatetimeFieldComponent {
     }
 
     switch (this.presentation()) {
-      case 'month-year': this.valueChange.emit(value.slice(0, 7)); break;
-      case 'date': this.valueChange.emit(value.slice(0, 10)); break;
+      case 'month-year':
+        this.valueChange.emit(value.slice(0, 7));
+        break;
+      case 'date':
+        this.valueChange.emit(value.slice(0, 10));
+        break;
       case 'time': {
         const time = /(?:^|T)(\d{2}:\d{2})(?::(\d{2}))?/.exec(value);
         if (!time) return;
@@ -42,7 +46,9 @@ export class IosDatetimeFieldComponent {
         this.valueChange.emit(time[1] + ':' + seconds);
         break;
       }
-      case 'date-time': this.valueChange.emit(value.slice(0, 19)); break;
+      case 'date-time':
+        this.valueChange.emit(value.slice(0, 19));
+        break;
     }
   }
 }

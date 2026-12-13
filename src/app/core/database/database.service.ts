@@ -1,24 +1,19 @@
-
 import { Injectable } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
-import {
-  CapacitorSQLite,
-  SQLiteConnection
-} from '@capacitor-community/sqlite';
+import { CapacitorSQLite, SQLiteConnection } from '@capacitor-community/sqlite';
 import type { SQLiteDBConnection } from '@capacitor-community/sqlite';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class DatabaseService {
-
   private sqlite = new SQLiteConnection(CapacitorSQLite);
   private db: SQLiteDBConnection | null = null;
   private initPromise: Promise<void> | null = null;
 
   initialize(): Promise<void> {
     if (!this.initPromise) {
-      this.initPromise = this.initializeDatabase().catch(error => {
+      this.initPromise = this.initializeDatabase().catch((error) => {
         this.initPromise = null;
         throw error;
       });
@@ -28,7 +23,6 @@ export class DatabaseService {
   }
 
   private async initializeDatabase(): Promise<void> {
-
     if (Capacitor.getPlatform() === 'web') {
       await customElements.whenDefined('jeep-sqlite');
 
@@ -43,13 +37,7 @@ export class DatabaseService {
       await this.sqlite.initWebStore();
     }
 
-    this.db = await this.sqlite.createConnection(
-      'mypocket',
-      false,
-      'no-encryption',
-      1,
-      false
-    );
+    this.db = await this.sqlite.createConnection('mypocket', false, 'no-encryption', 1, false);
 
     await this.db.open();
     await this.createTables();
@@ -58,7 +46,6 @@ export class DatabaseService {
   }
 
   private async createTables(): Promise<void> {
-
     if (!this.db) {
       throw new Error('Base de datos no inicializada');
     }

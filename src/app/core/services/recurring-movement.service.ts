@@ -1,7 +1,7 @@
-import { isCopAmount } from '../models/currency';
 import { inject, Injectable } from '@angular/core';
 
 import { DatabaseService } from '../database/database.service';
+import { isCopAmount } from '../models/currency';
 import { nextOccurrence } from '../models/recurring-movement.model';
 import type { RecurringMovement } from '../models/recurring-movement.model';
 
@@ -20,12 +20,12 @@ export class RecurringMovementService {
         EXISTS(SELECT 1 FROM paused_recurring_movements WHERE rule_id = id) AS paused
       FROM recurring_movements ORDER BY next_date, description;
     `);
-    return (result.values ?? []).map(row => ({ ...row, paused: Boolean(row.paused) }) as RecurringMovement);
+    return (result.values ?? []).map((row) => ({ ...row, paused: Boolean(row.paused) }) as RecurringMovement);
   }
 
   async save(
     input: Omit<RecurringMovement, 'id' | 'nextDate' | 'paused'>,
-    existing?: RecurringMovement
+    existing?: RecurringMovement,
   ): Promise<void> {
     const description = input.description.trim();
     if (!description) throw new Error('Escribe una descripción.');
@@ -41,17 +41,33 @@ export class RecurringMovementService {
       await this.categories.validateSelection(input.categoryId, input.type, input.categoryId === existing?.categoryId);
     }
 
-    const anchor = existing && input.startDate === existing.nextDate && input.frequency === existing.frequency
-      ? existing.startDate : input.startDate;
-    const values = [input.accountId, input.categoryId, input.type, input.amount, description,
-      input.frequency, anchor, input.startDate];
+    const anchor =
+      existing && input.startDate === existing.nextDate && input.frequency === existing.frequency
+        ? existing.startDate
+        : input.startDate;
+    const values = [
+      input.accountId,
+      input.categoryId,
+      input.type,
+      input.amount,
+      description,
+      input.frequency,
+      anchor,
+      input.startDate,
+    ];
     if (existing) {
-      await db.run(`UPDATE recurring_movements SET account_id = ?, category_id = ?, type = ?, amount = ?,
-        description = ?, frequency = ?, start_date = ?, next_date = ? WHERE id = ?;`, [...values, existing.id]);
+      await db.run(
+        `UPDATE recurring_movements SET account_id = ?, category_id = ?, type = ?, amount = ?,
+        description = ?, frequency = ?, start_date = ?, next_date = ? WHERE id = ?;`,
+        [...values, existing.id],
+      );
     } else {
-      await db.run(`INSERT INTO recurring_movements
+      await db.run(
+        `INSERT INTO recurring_movements
         (account_id, category_id, type, amount, description, frequency, start_date, next_date, id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`, [...values, crypto.randomUUID()]);
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+        [...values, crypto.randomUUID()],
+      );
     }
     await this.database.save();
   }
@@ -65,17 +81,26 @@ export class RecurringMovementService {
   async resume(id: string, date: string): Promise<void> {
     await this.validateDate(date, id);
     const db = await this.database.getConnection();
-    await db.executeSet([
-      { statement: 'UPDATE recurring_movements SET start_date = ?, next_date = ? WHERE id = ?;', values: [date, date, id] },
-      { statement: 'DELETE FROM paused_recurring_movements WHERE rule_id = ?;', values: [id] },
-    ], true);
+    await db.executeSet(
+      [
+        {
+          statement: 'UPDATE recurring_movements SET start_date = ?, next_date = ? WHERE id = ?;',
+          values: [date, date, id],
+        },
+        { statement: 'DELETE FROM paused_recurring_movements WHERE rule_id = ?;', values: [id] },
+      ],
+      true,
+    );
     await this.database.save();
   }
 
   async skip(rule: RecurringMovement): Promise<void> {
     const db = await this.database.getConnection();
-    await db.run(`UPDATE recurring_movements SET next_date = ? WHERE id = ? AND next_date = ?
-      AND id NOT IN (SELECT rule_id FROM paused_recurring_movements);`, [nextOccurrence(rule), rule.id, rule.nextDate]);
+    await db.run(
+      `UPDATE recurring_movements SET next_date = ? WHERE id = ? AND next_date = ?
+      AND id NOT IN (SELECT rule_id FROM paused_recurring_movements);`,
+      [nextOccurrence(rule), rule.id, rule.nextDate],
+    );
     await this.database.save();
   }
 
@@ -87,7 +112,8 @@ export class RecurringMovementService {
     if (id) {
       const db = await this.database.getConnection();
       const confirmed = await db.query(
-        'SELECT 1 FROM recurring_confirmations WHERE rule_id = ? AND occurrence_date >= ?;', [id, date]
+        'SELECT 1 FROM recurring_confirmations WHERE rule_id = ? AND occurrence_date >= ?;',
+        [id, date],
       );
       if (confirmed.values?.length) throw new Error('Elige una fecha posterior al último movimiento confirmado.');
     }

@@ -4,13 +4,18 @@
 
 <ion-content class="ion-padding pocket-subpage">
   @if (error()) {
-    <p role="alert">{{ error() }}</p>
+  <p role="alert">{{ error() }}</p>
   }
 
   <section aria-labelledby="download-title">
     <h2 id="download-title">Descargar copia</h2>
-    <p>Incluye tus cuentas, movimientos, categorías, presupuestos, recurrentes, metas y favoritos. El archivo contiene tus datos financieros en texto legible.</p>
-    <ion-button class="btn-primary-ios" type="button" [disabled]="busy()" (click)="download()">Descargar JSON</ion-button>
+    <p>
+      Incluye tus cuentas, movimientos, categorías, presupuestos, recurrentes, metas y favoritos. El archivo contiene
+      tus datos financieros en texto legible.
+    </p>
+    <ion-button class="btn-primary-ios" type="button" [disabled]="busy()" (click)="download()"
+      >Descargar JSON</ion-button
+    >
   </section>
 
   <section aria-labelledby="restore-title">
@@ -18,12 +23,20 @@
     <p>Restaurar reemplaza los datos actuales por los del archivo elegido.</p>
     <div class="ios-form-group">
       <div class="ios-form-row">
-        <input #backupFile type="file" accept=".json,application/json" aria-label="Archivo de copia de seguridad"
-          [disabled]="busy()" (change)="file.set(backupFile.files?.item(0) ?? null)" />
+        <input
+          #backupFile
+          type="file"
+          accept=".json,application/json"
+          aria-label="Archivo de copia de seguridad"
+          [disabled]="busy()"
+          (change)="file.set(backupFile.files?.item(0) ?? null)"
+        />
       </div>
     </div>
     <div>
-      <ion-button class="btn-primary-ios" type="button" [disabled]="busy() || !file()" (click)="restore()">Restaurar copia</ion-button>
+      <ion-button class="btn-primary-ios" type="button" [disabled]="busy() || !file()" (click)="restore()"
+        >Restaurar copia</ion-button
+      >
     </div>
   </section>
 </ion-content>

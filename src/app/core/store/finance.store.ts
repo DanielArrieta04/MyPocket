@@ -1,23 +1,17 @@
-import { pesosToCents } from '../models/currency';
-
 import { computed, inject, Injectable, signal } from '@angular/core';
 
 import type { Account, AccountType } from '../models/account.model';
 import type { Category } from '../models/category.model';
+import { pesosToCents } from '../models/currency';
 import type { RecurringMovement } from '../models/recurring-movement.model';
 import type { Transaction } from '../models/transaction.model';
 import { AccountService } from '../services/account.service';
 import { CategoryService } from '../services/category.service';
-import {
-  TransactionService
-} from '../services/transaction.service';
-import type {
-  MovementChanges,
-  MovementType
-} from '../services/transaction.service';
+import { TransactionService } from '../services/transaction.service';
+import type { MovementChanges, MovementType } from '../services/transaction.service';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class FinanceStore {
   private readonly accountService = inject(AccountService);
@@ -35,9 +29,7 @@ export class FinanceStore {
   readonly accounts = this._accounts.asReadonly();
   readonly transactions = this._transactions.asReadonly();
   readonly categories = this._categories.asReadonly();
-  readonly categoryNames = computed(() =>
-    new Map(this.categories().map(category => [category.id, category.name]))
-  );
+  readonly categoryNames = computed(() => new Map(this.categories().map((category) => [category.id, category.name])));
   readonly loading = this._loading.asReadonly();
 
   // Saldos calculados automáticamente
@@ -53,13 +45,9 @@ export class FinanceStore {
 
       if (current === undefined) continue;
 
-      const isIncome =
-        movement.type === 'income' ||
-        movement.type === 'transfer_in';
+      const isIncome = movement.type === 'income' || movement.type === 'transfer_in';
 
-      const difference = isIncome
-        ? movement.amount
-        : -movement.amount;
+      const difference = isIncome ? movement.amount : -movement.amount;
 
       result.set(movement.accountId, current + pesosToCents(difference));
     }
@@ -68,21 +56,22 @@ export class FinanceStore {
     return result;
   });
 
-  readonly totalBalance = computed(() =>
-    Array.from(this.balances().values())
-      .reduce((total, balance) => total + pesosToCents(balance), 0) / 100
+  readonly totalBalance = computed(
+    () => Array.from(this.balances().values()).reduce((total, balance) => total + pesosToCents(balance), 0) / 100,
   );
 
-  readonly totalIncome = computed(() =>
-    this._transactions()
-      .filter(movement => movement.type === 'income')
-      .reduce((total, movement) => total + pesosToCents(movement.amount), 0) / 100
+  readonly totalIncome = computed(
+    () =>
+      this._transactions()
+        .filter((movement) => movement.type === 'income')
+        .reduce((total, movement) => total + pesosToCents(movement.amount), 0) / 100,
   );
 
-  readonly totalExpenses = computed(() =>
-    this._transactions()
-      .filter(movement => movement.type === 'expense')
-      .reduce((total, movement) => total + pesosToCents(movement.amount), 0) / 100
+  readonly totalExpenses = computed(
+    () =>
+      this._transactions()
+        .filter((movement) => movement.type === 'expense')
+        .reduce((total, movement) => total + pesosToCents(movement.amount), 0) / 100,
   );
 
   balanceFor(accountId: string): number {
@@ -91,7 +80,7 @@ export class FinanceStore {
 
   // Carga inicial desde SQLite
   load(): Promise<void> {
-    this.loadPromise ??= this.loadFromDatabase().catch(error => {
+    this.loadPromise ??= this.loadFromDatabase().catch((error) => {
       this.loadPromise = undefined;
       throw error;
     });
@@ -130,18 +119,10 @@ export class FinanceStore {
   }
 
   // Crear cuenta y actualizar estado
-  async addAccount(
-    name: string,
-    type: AccountType,
-    openingBalance: number
-  ): Promise<Account> {
-    const account = await this.accountService.create(
-      name,
-      type,
-      openingBalance
-    );
+  async addAccount(name: string, type: AccountType, openingBalance: number): Promise<Account> {
+    const account = await this.accountService.create(name, type, openingBalance);
 
-    this._accounts.update(accounts => [account, ...accounts]);
+    this._accounts.update((accounts) => [account, ...accounts]);
 
     return account;
   }
@@ -159,7 +140,7 @@ export class FinanceStore {
     description: string,
     categoryId: string | null = null,
     date?: string,
-    bankDraftId?: string
+    bankDraftId?: string,
   ): Promise<Transaction> {
     const movement = await this.transactionService.create(
       accountId,
@@ -168,13 +149,12 @@ export class FinanceStore {
       description,
       categoryId,
       date,
-      bankDraftId
+      bankDraftId,
     );
 
-    this._transactions.update(movements => [
-      movement,
-      ...movements
-    ].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)));
+    this._transactions.update((movements) =>
+      [movement, ...movements].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
+    );
 
     return movement;
   }
@@ -186,33 +166,45 @@ export class FinanceStore {
     description: string,
     date?: string,
     bankDraftId?: string,
-    receivingDraftId?: string
+    receivingDraftId?: string,
   ): Promise<Transaction> {
     const transfer = await this.transactionService.createTransfer(
-      originId, destinationId, amount, description, date, bankDraftId, receivingDraftId
+      originId,
+      destinationId,
+      amount,
+      description,
+      date,
+      bankDraftId,
+      receivingDraftId,
     );
-    this._transactions.update(movements => [...transfer, ...movements]
-      .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)));
+    this._transactions.update((movements) =>
+      [...transfer, ...movements].sort(
+        (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
+      ),
+    );
     return transfer[0];
   }
 
   async updateMovement(id: string, changes: MovementChanges): Promise<Transaction> {
     const updated = await this.transactionService.update(id, changes);
-    const byId = new Map(updated.map(movement => [movement.id, movement]));
-    this._transactions.update(movements => movements
-      .map(movement => byId.get(movement.id) ?? movement)
-      .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)));
+    const byId = new Map(updated.map((movement) => [movement.id, movement]));
+    this._transactions.update((movements) =>
+      movements
+        .map((movement) => byId.get(movement.id) ?? movement)
+        .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
+    );
     return updated[0];
   }
 
   async deleteMovement(id: string): Promise<void> {
     const ids = new Set(await this.transactionService.delete(id));
-    this._transactions.update(movements => movements.filter(movement => !ids.has(movement.id)));
+    this._transactions.update((movements) => movements.filter((movement) => !ids.has(movement.id)));
   }
 
   async confirmRecurring(rule: RecurringMovement, amount: number): Promise<void> {
     const movement = await this.transactionService.confirmRecurring(rule, amount);
-    this._transactions.update(movements => [movement, ...movements]
-      .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)));
+    this._transactions.update((movements) =>
+      [movement, ...movements].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
+    );
   }
 }

@@ -22,23 +22,23 @@ export const routes: Routes = [
       {
         path: 'history',
         data: { historyOnly: true },
-        loadComponent: () => import('../tab1/tab1.page').then(m => m.Tab1Page),
+        loadComponent: () => import('../tab1/tab1.page').then((m) => m.Tab1Page),
       },
       {
         path: 'settings',
-        loadComponent: () => import('../settings/settings.page').then(m => m.SettingsPage),
+        loadComponent: () => import('../settings/settings.page').then((m) => m.SettingsPage),
       },
       {
         path: 'categories',
-        loadComponent: () => import('../categories/categories.page').then(m => m.CategoriesPage),
+        loadComponent: () => import('../categories/categories.page').then((m) => m.CategoriesPage),
       },
       {
         path: 'goals',
-        loadComponent: () => import('../savings-goals/savings-goals.page').then(m => m.SavingsGoalsPage),
+        loadComponent: () => import('../savings-goals/savings-goals.page').then((m) => m.SavingsGoalsPage),
       },
       {
         path: 'backup',
-        loadComponent: () => import('../backup/backup.page').then(m => m.BackupPage),
+        loadComponent: () => import('../backup/backup.page').then((m) => m.BackupPage),
       },
       {
         path: '',

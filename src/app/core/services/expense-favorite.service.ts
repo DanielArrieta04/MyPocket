@@ -13,7 +13,7 @@ export class ExpenseFavoriteService {
   readonly favorites = this.items.asReadonly();
 
   load(): Promise<void> {
-    this.loadPromise ??= this.loadFromDatabase().catch(error => {
+    this.loadPromise ??= this.loadFromDatabase().catch((error) => {
       this.loadPromise = undefined;
       throw error;
     });
@@ -35,13 +35,23 @@ export class ExpenseFavoriteService {
       throw new Error('Escribe un nombre de 1 a 150 caracteres para el favorito.');
     }
     await this.load();
-    const favorite = { id: movement.id, accountId: movement.accountId, categoryId: movement.categoryId, description: name };
+    const favorite = {
+      id: movement.id,
+      accountId: movement.accountId,
+      categoryId: movement.categoryId,
+      description: name,
+    };
     const db = await this.database.getConnection();
-    await db.run('INSERT OR IGNORE INTO expense_favorites (id, account_id, category_id, description) VALUES (?, ?, ?, ?);',
-      [favorite.id, favorite.accountId, favorite.categoryId, favorite.description]);
+    await db.run(
+      'INSERT OR IGNORE INTO expense_favorites (id, account_id, category_id, description) VALUES (?, ?, ?, ?);',
+      [favorite.id, favorite.accountId, favorite.categoryId, favorite.description],
+    );
     await this.database.save();
-    this.items.update(items => items.some(item => item.id === favorite.id) ? items :
-      [...items, favorite].sort((a, b) => a.description.localeCompare(b.description, 'es')));
+    this.items.update((items) =>
+      items.some((item) => item.id === favorite.id)
+        ? items
+        : [...items, favorite].sort((a, b) => a.description.localeCompare(b.description, 'es')),
+    );
   }
 
   async remove(id: string): Promise<void> {
@@ -49,6 +59,6 @@ export class ExpenseFavoriteService {
     const db = await this.database.getConnection();
     await db.run('DELETE FROM expense_favorites WHERE id = ?;', [id]);
     await this.database.save();
-    this.items.update(items => items.filter(item => item.id !== id));
+    this.items.update((items) => items.filter((item) => item.id !== id));
   }
 }

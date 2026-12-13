@@ -29,16 +29,32 @@
       <h2 id="appearance-title">Apariencia</h2>
       <div class="ios-form-group">
         <div class="ios-form-row">
-          <label id="app-theme-label">Tema</label>
-          <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="app-theme-label" id="app-theme" [value]="appearance.theme()" (ionChange)="changeTheme($event.detail.value)">
+          <span class="ios-form-label" id="app-theme-label">Tema</span>
+          <ion-select
+            interface="action-sheet"
+            mode="ios"
+            cancelText="Cancelar"
+            aria-labelledby="app-theme-label"
+            id="app-theme"
+            [value]="appearance.theme()"
+            (ionChange)="changeTheme($event.detail.value)"
+          >
             <ion-select-option value="system">Sistema</ion-select-option>
             <ion-select-option value="light">Claro</ion-select-option>
             <ion-select-option value="dark">Oscuro</ion-select-option>
           </ion-select>
         </div>
         <div class="ios-form-row">
-          <label id="app-accent-label">Color de acento</label>
-          <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="app-accent-label" id="app-accent" [value]="appearance.accent()" (ionChange)="changeAccent($event.detail.value)">
+          <span class="ios-form-label" id="app-accent-label">Color de acento</span>
+          <ion-select
+            interface="action-sheet"
+            mode="ios"
+            cancelText="Cancelar"
+            aria-labelledby="app-accent-label"
+            id="app-accent"
+            [value]="appearance.accent()"
+            (ionChange)="changeAccent($event.detail.value)"
+          >
             <ion-select-option value="jade">Jade</ion-select-option>
             <ion-select-option value="blue">Azul</ion-select-option>
             <ion-select-option value="plum">Ciruela</ion-select-option>

@@ -22,9 +22,16 @@ describe('Tab3Page', () => {
 
   it('keeps the original day after a shorter month', () => {
     const rule: RecurringMovement = {
-      id: 'rule', accountId: 'account', categoryId: null, type: 'expense',
-      amount: 100, description: 'Arriendo', frequency: 'monthly',
-      startDate: '2026-01-31', nextDate: '2026-01-31', paused: false,
+      id: 'rule',
+      accountId: 'account',
+      categoryId: null,
+      type: 'expense',
+      amount: 100,
+      description: 'Arriendo',
+      frequency: 'monthly',
+      startDate: '2026-01-31',
+      nextDate: '2026-01-31',
+      paused: false,
     };
     const february = nextOccurrence(rule);
     expect(february).toBe('2026-02-28');

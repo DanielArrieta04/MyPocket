@@ -13,18 +13,15 @@ import { SharedReceiptService } from './core/services/shared-receipt.service';
   imports: [IonApp, IonRouterOutlet],
 })
 export class AppComponent {
+  private readonly databaseService = inject(DatabaseService);
 
-private readonly databaseService = inject(DatabaseService);
-
-constructor() {
-  inject(AppearanceService);
-  inject(BankAlertsService);
-  inject(QuickMovementService);
-  inject(SharedReceiptService);
-  this.databaseService.initialize().catch(error => {
-    console.error('MyPocket: Error de base de datos', error);
-  });
-}
-
-  
+  constructor() {
+    inject(AppearanceService);
+    inject(BankAlertsService);
+    inject(QuickMovementService);
+    inject(SharedReceiptService);
+    this.databaseService.initialize().catch((error) => {
+      console.error('MyPocket: Error de base de datos', error);
+    });
+  }
 }

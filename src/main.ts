@@ -10,12 +10,8 @@ import { Capacitor } from '@capacitor/core';
 import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular';
 import { defineCustomElements } from 'jeep-sqlite/loader';
 
-
-
 import { AppComponent } from './app/app.component';
 import { routes } from './app/app.routes';
-
-
 
 if (Capacitor.getPlatform() === 'web') {
   defineCustomElements(window);
@@ -23,7 +19,6 @@ if (Capacitor.getPlatform() === 'web') {
   const jeepSqlite = document.createElement('jeep-sqlite');
   document.body.appendChild(jeepSqlite);
 }
-
 
 bootstrapApplication(AppComponent, {
   providers: [

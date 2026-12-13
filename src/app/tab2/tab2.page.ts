@@ -2,24 +2,31 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IonHeader, IonToolbar, IonTitle, IonContent, IonSelect, IonSelectOption } from '@ionic/angular';
-import { IosDatetimeFieldComponent } from '../ui/ios-datetime-field.component';
 
-import { copCurrency, pesosToCents } from '../core/models/currency';
 import { localMonth, movementMonth } from '../core/models/calendar-month';
+import { copCurrency, pesosToCents } from '../core/models/currency';
 import { BudgetService } from '../core/services/budget.service';
 import type { MonthlyBudget } from '../core/services/budget.service';
 import { FinanceStore } from '../core/store/finance.store';
+import { IosDatetimeFieldComponent } from '../ui/ios-datetime-field.component';
 
-const CATEGORY_COLORS = [
-  '#2563eb', '#0f9d83', '#e67721', '#8b5cf6', '#dc4768',
-  '#0891b2', '#a16207', '#69738a',
-];
+const CATEGORY_COLORS = ['#2563eb', '#0f9d83', '#e67721', '#8b5cf6', '#dc4768', '#0891b2', '#a16207', '#69738a'];
 
 @Component({
   selector: 'app-tab2',
   templateUrl: 'tab2.page.html',
   styleUrls: ['tab2.page.scss'],
-  imports: [IosDatetimeFieldComponent, IonSelect, IonSelectOption, FormsModule, IonHeader, IonToolbar, IonTitle, IonContent, RouterLink],
+  imports: [
+    IosDatetimeFieldComponent,
+    IonSelect,
+    IonSelectOption,
+    FormsModule,
+    IonHeader,
+    IonToolbar,
+    IonTitle,
+    IonContent,
+    RouterLink,
+  ],
 })
 export class Tab2Page {
   private readonly finance = inject(FinanceStore);
@@ -34,10 +41,13 @@ export class Tab2Page {
   readonly savingBudget = signal(false);
   readonly budgetError = signal('');
   readonly expenseCategories = computed(() =>
-    this.finance.categories().filter(category =>
-      category.type === 'expense' && (!category.archived ||
-        this.budgetProgress().some(budget => budget.categoryId === category.id))
-    )
+    this.finance
+      .categories()
+      .filter(
+        (category) =>
+          category.type === 'expense' &&
+          (!category.archived || this.budgetProgress().some((budget) => budget.categoryId === category.id)),
+      ),
   );
   budgetCategoryId = '';
   budgetAmount: number | null = null;
@@ -54,21 +64,23 @@ export class Tab2Page {
     date.setMonth(date.getMonth() - 1);
     const previous = this.summarize(localMonth(date));
     const current = this.summary();
-    const before = new Map(previous.categories.map(category => [category.id, category]));
-    const now = new Map(current.categories.map(category => [category.id, category]));
-    const categories = [...new Set([...now.keys(), ...before.keys()])].map(id => {
-      const currentCategory = now.get(id);
-      const previousCategory = before.get(id);
-      const currentAmount = currentCategory?.amount ?? 0;
-      const previousAmount = previousCategory?.amount ?? 0;
-      return {
-        id,
-        name: currentCategory?.name ?? previousCategory?.name,
-        current: currentAmount,
-        previous: previousAmount,
-        difference: (pesosToCents(currentAmount) - pesosToCents(previousAmount)) / 100,
-      };
-    }).filter(category => category.difference !== 0)
+    const before = new Map(previous.categories.map((category) => [category.id, category]));
+    const now = new Map(current.categories.map((category) => [category.id, category]));
+    const categories = [...new Set([...now.keys(), ...before.keys()])]
+      .map((id) => {
+        const currentCategory = now.get(id);
+        const previousCategory = before.get(id);
+        const currentAmount = currentCategory?.amount ?? 0;
+        const previousAmount = previousCategory?.amount ?? 0;
+        return {
+          id,
+          name: currentCategory?.name ?? previousCategory?.name,
+          current: currentAmount,
+          previous: previousAmount,
+          difference: (pesosToCents(currentAmount) - pesosToCents(previousAmount)) / 100,
+        };
+      })
+      .filter((category) => category.difference !== 0)
       .sort((a, b) => Math.abs(b.difference) - Math.abs(a.difference));
 
     return {
@@ -112,13 +124,19 @@ export class Tab2Page {
 
     const categories = Array.from(expensesByCategory, ([id, amount]) => ({
       id,
-      name: id ? categoryNames.get(id) ?? 'Sin categoría' : 'Sin categoría',
+      name: id ? (categoryNames.get(id) ?? 'Sin categoría') : 'Sin categoría',
       amount: amount / 100,
     })).sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name, 'es'));
 
-    return { income: income / 100, expenses: expenses / 100, categories, periods: periods.map(period => ({
-      ...period, amount: period.amount / 100,
-    })) };
+    return {
+      income: income / 100,
+      expenses: expenses / 100,
+      categories,
+      periods: periods.map((period) => ({
+        ...period,
+        amount: period.amount / 100,
+      })),
+    };
   }
 
   readonly categoryChart = computed(() => {
@@ -130,37 +148,40 @@ export class Tab2Page {
       const start = cumulative;
       cumulative += category.amount;
       return {
-        ...category, color, share,
+        ...category,
+        color,
+        share,
         stop: `${color} ${(start / expenses) * 100}% ${(cumulative / expenses) * 100}%`,
       };
     });
 
     return {
       segments,
-      background: `conic-gradient(${segments.map(segment => segment.stop).join(', ')})`,
+      background: `conic-gradient(${segments.map((segment) => segment.stop).join(', ')})`,
     };
   });
 
-  readonly largestPeriod = computed(() =>
-    Math.max(...this.summary().periods.map(period => period.amount), 1)
-  );
+  readonly largestPeriod = computed(() => Math.max(...this.summary().periods.map((period) => period.amount), 1));
 
   readonly budgetProgress = computed(() => {
     const month = this.month();
     const names = this.finance.categoryNames();
-    const spentByCategory = new Map(this.summary().categories.map(category => [category.id, category.amount]));
-    return this.budgets().filter(budget => budget.month === month).map(budget => {
-      const spent = spentByCategory.get(budget.categoryId) ?? 0;
-      return {
-        ...budget,
-        name: names.get(budget.categoryId) ?? 'Categoría',
-        spent,
-        remaining: (pesosToCents(budget.amount) - pesosToCents(spent)) / 100,
-      };
-    }).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    const spentByCategory = new Map(this.summary().categories.map((category) => [category.id, category.amount]));
+    return this.budgets()
+      .filter((budget) => budget.month === month)
+      .map((budget) => {
+        const spent = spentByCategory.get(budget.categoryId) ?? 0;
+        return {
+          ...budget,
+          name: names.get(budget.categoryId) ?? 'Categoría',
+          spent,
+          remaining: (pesosToCents(budget.amount) - pesosToCents(spent)) / 100,
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, 'es'));
   });
 
-  readonly exceededBudgets = computed(() => this.budgetProgress().filter(budget => budget.remaining < 0));
+  readonly exceededBudgets = computed(() => this.budgetProgress().filter((budget) => budget.remaining < 0));
 
   async ionViewWillEnter(): Promise<void> {
     this.error.set('');
@@ -184,7 +205,7 @@ export class Tab2Page {
 
   selectBudgetCategory(categoryId: string): void {
     this.budgetCategoryId = categoryId;
-    this.budgetAmount = this.budgetProgress().find(budget => budget.categoryId === categoryId)?.amount ?? null;
+    this.budgetAmount = this.budgetProgress().find((budget) => budget.categoryId === categoryId)?.amount ?? null;
     this.budgetError.set('');
   }
 
@@ -195,8 +216,8 @@ export class Tab2Page {
     this.budgetError.set('');
     try {
       await this.budgetService.save(budget);
-      this.budgets.update(budgets => [
-        ...budgets.filter(item => item.month !== budget.month || item.categoryId !== budget.categoryId),
+      this.budgets.update((budgets) => [
+        ...budgets.filter((item) => item.month !== budget.month || item.categoryId !== budget.categoryId),
         budget,
       ]);
     } catch (error) {

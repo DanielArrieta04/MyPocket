@@ -22,14 +22,20 @@
 </ion-tabs>
 
 @if (feedback.notice(); as notice) {
-  <aside class="movement-feedback" (pointerenter)="feedback.pause()" (pointerleave)="feedback.resume()">
-    <ion-icon [icon]="confirmationIcon" aria-hidden="true"></ion-icon>
-    <div class="feedback-message" role="status">
-      <span>{{ notice.title }}</span>
-      <strong>{{ currency.format(notice.amount) }}</strong>
-    </div>
-    <a routerLink="/tabs/history" [queryParams]="{ movement: notice.id }"
-      aria-label="Ver movimiento guardado" (focus)="feedback.pause()" (blur)="feedback.resume()"
-      (click)="feedback.dismiss()">Ver</a>
-  </aside>
+<aside class="movement-feedback" (pointerenter)="feedback.pause()" (pointerleave)="feedback.resume()">
+  <ion-icon [icon]="confirmationIcon" aria-hidden="true"></ion-icon>
+  <div class="feedback-message" role="status">
+    <span>{{ notice.title }}</span>
+    <strong>{{ currency.format(notice.amount) }}</strong>
+  </div>
+  <a
+    routerLink="/tabs/history"
+    [queryParams]="{ movement: notice.id }"
+    aria-label="Ver movimiento guardado"
+    (focus)="feedback.pause()"
+    (blur)="feedback.resume()"
+    (click)="feedback.dismiss()"
+    >Ver</a
+  >
+</aside>
 }

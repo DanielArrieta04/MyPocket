@@ -1,5 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { Capacitor, registerPlugin } from '@capacitor/core';
+
 import { FinanceStore } from '../store/finance.store';
 
 export interface BankDraft {
@@ -15,31 +16,41 @@ export interface BankDraft {
 
 export function mayBeFromDavivienda(draft: BankDraft, loginAt: number): boolean {
   const elapsed = draft.postedAt - loginAt;
-  return loginAt > 0 && draft.direction === 'income' && draft.amount !== null &&
-    (draft.breb === true || draft.bank === 'Nu') && elapsed >= 0 && elapsed <= 3 * 60 * 1000;
+  return (
+    loginAt > 0 &&
+    draft.direction === 'income' &&
+    draft.amount !== null &&
+    (draft.breb === true || draft.bank === 'Nu') &&
+    elapsed >= 0 &&
+    elapsed <= 3 * 60 * 1000
+  );
 }
 
 const TRANSFER_WINDOW = 2 * 60 * 1000;
 
 export function suggestNequiToNu(drafts: BankDraft[]): Map<string, BankDraft> {
-  const incoming = drafts.filter(draft => draft.bank === 'Nu' && draft.direction === 'income');
-  const outgoing = drafts.filter(draft => (draft.bank ?? 'Nequi') === 'Nequi' && draft.direction === 'expense');
+  const incoming = drafts.filter((draft) => draft.bank === 'Nu' && draft.direction === 'income');
+  const outgoing = drafts.filter((draft) => (draft.bank ?? 'Nequi') === 'Nequi' && draft.direction === 'expense');
   const matches = (from: BankDraft, to: BankDraft) =>
-    from.amount !== null && from.amount === to.amount &&
-    Math.abs(from.postedAt - to.postedAt) <= TRANSFER_WINDOW;
+    from.amount !== null && from.amount === to.amount && Math.abs(from.postedAt - to.postedAt) <= TRANSFER_WINDOW;
 
   const suggestions = new Map<string, BankDraft>();
   for (const to of incoming) {
-    const candidates = outgoing.filter(from => matches(from, to));
+    const candidates = outgoing.filter((from) => matches(from, to));
     if (candidates.length !== 1) continue;
     const [from] = candidates;
-    if (incoming.filter(draft => matches(from, draft)).length === 1) suggestions.set(to.id, from);
+    if (incoming.filter((draft) => matches(from, draft)).length === 1) suggestions.set(to.id, from);
   }
   return suggestions;
 }
 
 const plugin = registerPlugin<{
-  status(): Promise<{ enabled: boolean; incomeNotifications?: boolean; drafts: BankDraft[]; daviviendaLoginAt: number }>;
+  status(): Promise<{
+    enabled: boolean;
+    incomeNotifications?: boolean;
+    drafts: BankDraft[];
+    daviviendaLoginAt: number;
+  }>;
   enableIncomeNotifications(): Promise<void>;
   openSettings(): Promise<void>;
   dismiss(options: { id: string }): Promise<void>;
@@ -59,16 +70,20 @@ export class BankAlertsService {
 
   constructor() {
     if (!this.supported) return;
-    void plugin.addListener('changed', () => void this.refresh()).catch(() => {
-      this.error.set('No se pudieron actualizar los avisos automáticamente.');
-    });
-    void plugin.addListener('ledgerChanged', () => {
-      void this.finance.refreshMovements().catch(() => {
-        this.error.set('No se pudo actualizar el historial.');
+    void plugin
+      .addListener('changed', () => void this.refresh())
+      .catch(() => {
+        this.error.set('No se pudieron actualizar los avisos automáticamente.');
       });
-    }).catch(() => {
-      this.error.set('No se pudieron conectar los movimientos automáticos.');
-    });
+    void plugin
+      .addListener('ledgerChanged', () => {
+        void this.finance.refreshMovements().catch(() => {
+          this.error.set('No se pudo actualizar el historial.');
+        });
+      })
+      .catch(() => {
+        this.error.set('No se pudieron conectar los movimientos automáticos.');
+      });
   }
 
   async refresh(): Promise<void> {
@@ -103,7 +118,6 @@ export class BankAlertsService {
       this.error.set('No se pudieron activar las notificaciones de ingresos.');
     }
   }
-
 
   async dismiss(id: string): Promise<void> {
     await plugin.dismiss({ id });

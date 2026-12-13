@@ -8,17 +8,16 @@ import type { TransactionType } from '../models/transaction.model';
 export class CategoryService {
   private readonly database = inject(DatabaseService);
 
-  async validateSelection(
-    id: string,
-    type: TransactionType,
-    allowArchived = false
-  ): Promise<void> {
+  async validateSelection(id: string, type: TransactionType, allowArchived = false): Promise<void> {
     const db = await this.database.getConnection();
-    const result = await db.query(`
+    const result = await db.query(
+      `
       SELECT c.id, a.category_id IS NOT NULL AS archived
       FROM categories c LEFT JOIN archived_categories a ON a.category_id = c.id
       WHERE c.id = ? AND c.type = ?;
-    `, [id, type]);
+    `,
+      [id, type],
+    );
     const category = result.values?.[0] as { archived: number } | undefined;
     if (!category) {
       throw new Error('Selecciona una categoría que corresponda al tipo de movimiento.');
@@ -35,8 +34,10 @@ export class CategoryService {
       FROM categories c LEFT JOIN archived_categories a ON a.category_id = c.id
       ORDER BY c.name;
     `);
-    return ((result.values ?? []) as (Omit<Category, 'archived'> & { archived: number })[])
-      .map(category => ({ ...category, archived: Boolean(category.archived) }));
+    return ((result.values ?? []) as (Omit<Category, 'archived'> & { archived: number })[]).map((category) => ({
+      ...category,
+      archived: Boolean(category.archived),
+    }));
   }
 
   async save(name: string, type: Category['type'], id?: string): Promise<void> {
@@ -51,8 +52,12 @@ export class CategoryService {
     const db = await this.database.getConnection();
     const comparison = new Intl.Collator('es', { sensitivity: 'base' });
     const categories = await this.getAll();
-    if (categories.some(category => category.id !== id && category.type === type &&
-      comparison.compare(category.name, normalized) === 0)) {
+    if (
+      categories.some(
+        (category) =>
+          category.id !== id && category.type === type && comparison.compare(category.name, normalized) === 0,
+      )
+    ) {
       throw new Error('Ya existe una categoría de ese tipo con ese nombre.');
     }
 
@@ -60,7 +65,9 @@ export class CategoryService {
       await db.run('UPDATE categories SET name = ? WHERE id = ? AND type = ?;', [normalized, id, type]);
     } else {
       await db.run('INSERT INTO categories (id, name, type) VALUES (?, ?, ?);', [
-        crypto.randomUUID(), normalized, type,
+        crypto.randomUUID(),
+        normalized,
+        type,
       ]);
     }
     await this.database.save();

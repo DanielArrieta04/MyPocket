@@ -1,8 +1,7 @@
-import { isCopAmount } from '../models/currency';
-
 import { inject, Injectable } from '@angular/core';
 
 import { DatabaseService } from '../database/database.service';
+import { isCopAmount } from '../models/currency';
 import { nextOccurrence } from '../models/recurring-movement.model';
 import type { RecurringMovement } from '../models/recurring-movement.model';
 import type { Transaction } from '../models/transaction.model';
@@ -53,12 +52,12 @@ function insertValues(transaction: Transaction) {
     transaction.source,
     transaction.externalId,
     transaction.transferId,
-    transaction.createdAt
+    transaction.createdAt,
   ];
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class TransactionService {
   private readonly database = inject(DatabaseService);
@@ -82,20 +81,23 @@ export class TransactionService {
       transferId: null,
       createdAt: new Date().toISOString(),
     };
-    await db.executeSet([
-      {
-        statement: `INSERT INTO recurring_confirmations (rule_id, occurrence_date) VALUES (
+    await db.executeSet(
+      [
+        {
+          statement: `INSERT INTO recurring_confirmations (rule_id, occurrence_date) VALUES (
           (SELECT id FROM recurring_movements WHERE id = ? AND next_date = ?
            AND id NOT IN (SELECT rule_id FROM paused_recurring_movements)), ?
         );`,
-        values: [rule.id, rule.nextDate, rule.nextDate],
-      },
-      { statement: INSERT_TRANSACTION, values: insertValues(movement) },
-      {
-        statement: 'UPDATE recurring_movements SET next_date = ? WHERE id = ?;',
-        values: [nextOccurrence(rule), rule.id],
-      },
-    ], true);
+          values: [rule.id, rule.nextDate, rule.nextDate],
+        },
+        { statement: INSERT_TRANSACTION, values: insertValues(movement) },
+        {
+          statement: 'UPDATE recurring_movements SET next_date = ? WHERE id = ?;',
+          values: [nextOccurrence(rule), rule.id],
+        },
+      ],
+      true,
+    );
     await this.database.save();
     return movement;
   }
@@ -115,7 +117,7 @@ export class TransactionService {
     description: string,
     categoryId: string | null = null,
     date?: string,
-    bankDraftId?: string
+    bankDraftId?: string,
   ): Promise<Transaction> {
     if (!accountId) {
       throw new Error('Selecciona una cuenta');
@@ -131,10 +133,7 @@ export class TransactionService {
 
     const db = await this.database.getConnection();
 
-    const account = await db.query(
-      'SELECT id FROM accounts WHERE id = ?;',
-      [accountId]
-    );
+    const account = await db.query('SELECT id FROM accounts WHERE id = ?;', [accountId]);
 
     if (!account.values?.length) {
       throw new Error('La cuenta seleccionada no existe');
@@ -157,7 +156,7 @@ export class TransactionService {
       source: bankDraftId ? 'bank' : 'manual',
       externalId: bankDraftId ?? null,
       transferId: null,
-      createdAt: now
+      createdAt: now,
     };
 
     await db.run(INSERT_TRANSACTION, insertValues(transaction));
@@ -174,7 +173,7 @@ export class TransactionService {
     description: string,
     date?: string,
     bankDraftId?: string,
-    receivingDraftId?: string
+    receivingDraftId?: string,
   ): Promise<[Transaction, Transaction]> {
     if (!originId || !destinationId || originId === destinationId) {
       throw new Error('Selecciona dos cuentas distintas');
@@ -185,10 +184,7 @@ export class TransactionService {
     }
 
     const db = await this.database.getConnection();
-    const accounts = await db.query(
-      'SELECT id FROM accounts WHERE id IN (?, ?);',
-      [originId, destinationId]
-    );
+    const accounts = await db.query('SELECT id FROM accounts WHERE id IN (?, ?);', [originId, destinationId]);
 
     if (accounts.values?.length !== 2) {
       throw new Error('Una de las cuentas seleccionadas no existe');
@@ -206,22 +202,22 @@ export class TransactionService {
       source: bankDraftId ? 'bank' : 'manual',
       externalId: bankDraftId ?? null,
       transferId: crypto.randomUUID(),
-      createdAt: now
+      createdAt: now,
     };
     const incoming: Transaction = {
       ...outgoing,
       id: receivingDraftId ?? crypto.randomUUID(),
       externalId: receivingDraftId ?? outgoing.externalId,
       accountId: destinationId,
-      type: 'transfer_in'
+      type: 'transfer_in',
     };
 
     await db.executeSet(
-      [outgoing, incoming].map(transaction => ({
+      [outgoing, incoming].map((transaction) => ({
         statement: INSERT_TRANSACTION,
-        values: insertValues(transaction)
+        values: insertValues(transaction),
       })),
-      true
+      true,
     );
     await this.database.save();
 
@@ -230,21 +226,24 @@ export class TransactionService {
 
   private async getOperation(id: string): Promise<Transaction[]> {
     const db = await this.database.getConnection();
-    const result = await db.query(`${SELECT_TRANSACTIONS}
+    const result = await db.query(
+      `${SELECT_TRANSACTIONS}
       WHERE id = ? OR (
         type IN ('transfer_out', 'transfer_in') AND transfer_id = (
           SELECT transfer_id FROM transactions WHERE id = ? AND type IN ('transfer_out', 'transfer_in')
         )
-      );`, [id, id]);
+      );`,
+      [id, id],
+    );
     const movements = (result.values ?? []) as Transaction[];
-    const movement = movements.find(item => item.id === id);
+    const movement = movements.find((item) => item.id === id);
     if (!movement) {
       throw new Error('El movimiento ya no existe');
     }
     if (movement.type === 'income' || movement.type === 'expense') return [movement];
 
-    const outgoing = movements.find(item => item.type === 'transfer_out');
-    const incoming = movements.find(item => item.type === 'transfer_in');
+    const outgoing = movements.find((item) => item.type === 'transfer_out');
+    const incoming = movements.find((item) => item.type === 'transfer_in');
     if (movements.length !== 2 || !outgoing || !incoming) {
       throw new Error('No se encontraron ambos movimientos de la transferencia');
     }
@@ -275,9 +274,7 @@ export class TransactionService {
 
     const categoryId = transfer ? null : changes.categoryId;
     if (categoryId !== null) {
-      await this.categories.validateSelection(
-        categoryId, operation[0].type, categoryId === operation[0].categoryId
-      );
+      await this.categories.validateSelection(categoryId, operation[0].type, categoryId === operation[0].categoryId);
     }
 
     const updated = operation.map((movement, index) => ({
@@ -288,17 +285,28 @@ export class TransactionService {
       date: changes.date,
       description: changes.description.trim(),
     }));
-    await db.executeSet(updated.map(movement => ({
-      statement: 'UPDATE transactions SET account_id = ?, category_id = ?, amount = ?, date = ?, description = ? WHERE id = ?;',
-      values: [movement.accountId, movement.categoryId, movement.amount, movement.date, movement.description, movement.id],
-    })), true);
+    await db.executeSet(
+      updated.map((movement) => ({
+        statement:
+          'UPDATE transactions SET account_id = ?, category_id = ?, amount = ?, date = ?, description = ? WHERE id = ?;',
+        values: [
+          movement.accountId,
+          movement.categoryId,
+          movement.amount,
+          movement.date,
+          movement.description,
+          movement.id,
+        ],
+      })),
+      true,
+    );
     await this.database.save();
     return updated;
   }
 
   async delete(id: string): Promise<string[]> {
     const operation = await this.getOperation(id);
-    const ids = operation.map(movement => movement.id);
+    const ids = operation.map((movement) => movement.id);
     const db = await this.database.getConnection();
     const placeholders = ids.map(() => '?').join(', ');
     await db.run(`DELETE FROM transactions WHERE id IN (${placeholders});`, ids);

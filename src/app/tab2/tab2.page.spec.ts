@@ -20,27 +20,31 @@ describe('Tab2Page', () => {
     transactions.set([]);
     savedBudgets = [];
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), {
-        provide: FinanceStore,
-        useValue: {
-          transactions,
-          loading: signal(false),
-          categories: signal([{ id: 'transport', name: 'Transporte', type: 'expense' }]),
-          categoryNames: signal(new Map([['transport', 'Transporte']])),
-          load: async () => {},
-        },
-      }, {
-        provide: BudgetService,
-        useValue: {
-          getAll: async () => savedBudgets,
-          save: async (budget: MonthlyBudget) => {
-            savedBudgets = savedBudgets.filter(item =>
-              item.month !== budget.month || item.categoryId !== budget.categoryId
-            );
-            savedBudgets.push(budget);
+      providers: [
+        provideRouter([]),
+        {
+          provide: FinanceStore,
+          useValue: {
+            transactions,
+            loading: signal(false),
+            categories: signal([{ id: 'transport', name: 'Transporte', type: 'expense' }]),
+            categoryNames: signal(new Map([['transport', 'Transporte']])),
+            load: async () => {},
           },
         },
-      }],
+        {
+          provide: BudgetService,
+          useValue: {
+            getAll: async () => savedBudgets,
+            save: async (budget: MonthlyBudget) => {
+              savedBudgets = savedBudgets.filter(
+                (item) => item.month !== budget.month || item.categoryId !== budget.categoryId,
+              );
+              savedBudgets.push(budget);
+            },
+          },
+        },
+      ],
     });
     fixture = TestBed.createComponent(Tab2Page);
     component = fixture.componentInstance;
@@ -57,11 +61,21 @@ describe('Tab2Page', () => {
     component.budgetAmount = 100;
     await component.saveBudget();
 
-    transactions.set([{
-      id: 'expense', type: 'expense', amount: 120, date: '2026-11-01',
-      categoryId: 'transport', accountId: 'account', description: '',
-      source: 'manual', externalId: null, transferId: null, createdAt: '2026-11-01',
-    }]);
+    transactions.set([
+      {
+        id: 'expense',
+        type: 'expense',
+        amount: 120,
+        date: '2026-11-01',
+        categoryId: 'transport',
+        accountId: 'account',
+        description: '',
+        source: 'manual',
+        externalId: null,
+        transferId: null,
+        createdAt: '2026-11-01',
+      },
+    ]);
     expect(component.budgetProgress()[0].remaining).toBe(-20);
 
     component.selectMonth('2026-12');
@@ -75,10 +89,24 @@ describe('Tab2Page', () => {
   });
 
   it('groups reactive expenses for the selected local month and excludes transfers', () => {
-    const movement = (id: string, type: Transaction['type'], amount: number, date: string, categoryId: string | null = null): Transaction => ({
-      id, type, amount, date, categoryId,
-      accountId: 'account', description: '', source: 'manual', externalId: null,
-      transferId: null, createdAt: date,
+    const movement = (
+      id: string,
+      type: Transaction['type'],
+      amount: number,
+      date: string,
+      categoryId: string | null = null,
+    ): Transaction => ({
+      id,
+      type,
+      amount,
+      date,
+      categoryId,
+      accountId: 'account',
+      description: '',
+      source: 'manual',
+      externalId: null,
+      transferId: null,
+      createdAt: date,
     });
     const lastDay = new Date(2026, 10, 30, 23, 59).toISOString();
     component.selectMonth('2026-11');

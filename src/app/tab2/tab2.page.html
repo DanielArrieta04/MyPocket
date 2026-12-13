@@ -6,19 +6,26 @@
 
 <ion-content class="ion-padding">
   <div class="summary-page">
-  <div class="ios-form-group"><div class="ios-form-row">
-  <span class="ios-form-label">Mes del resumen</span>
-  <app-ios-datetime-field id="summary-month" label="Mes del resumen" presentation="month-year"
-    [value]="month()" [disabled]="savingBudget()" (valueChange)="selectMonth($event)" />
-  </div></div>
+    <div class="ios-form-group">
+      <div class="ios-form-row">
+        <span class="ios-form-label">Mes del resumen</span>
+        <app-ios-datetime-field
+          id="summary-month"
+          label="Mes del resumen"
+          presentation="month-year"
+          [value]="month()"
+          [disabled]="savingBudget()"
+          (valueChange)="selectMonth($event)"
+        />
+      </div>
+    </div>
 
-  @if (loading() || loadingBudgets()) {
+    @if (loading() || loadingBudgets()) {
     <p role="status">Cargando resumen…</p>
-  } @else if (error()) {
+    } @else if (error()) {
     <p role="alert">{{ error() }}</p>
     <button type="button" (click)="ionViewWillEnter()">Reintentar</button>
-  } @else {
-    @let totals = summary();
+    } @else { @let totals = summary();
     <dl class="totals pocket-panel">
       <div class="main-total">
         <dt>Gastaste este mes</dt>
@@ -41,30 +48,27 @@
         <small>{{ movement.previousLabel }}</small>
       </summary>
       <div class="section-body">
-      @if (movement.available) {
-        @if (movement.expenseDifference < 0) {
-          <p>Gastaste <strong>{{ currency.format(-movement.expenseDifference) }} menos</strong>.</p>
+        @if (movement.available) { @if (movement.expenseDifference < 0) {
+        <p>Gastaste <strong>{{ currency.format(-movement.expenseDifference) }} menos</strong>.</p>
         } @else if (movement.expenseDifference > 0) {
-          <p>Gastaste <strong>{{ currency.format(movement.expenseDifference) }} más</strong>.</p>
+        <p>Gastaste <strong>{{ currency.format(movement.expenseDifference) }} más</strong>.</p>
         } @else {
-          <p>El total de gastos se mantuvo igual.</p>
-        }
-        @if (movement.categories.length) {
-          <ul class="categories">
-            @for (category of movement.categories; track category.id) {
-              <li>
-                <span>{{ category.name }}</span>
-                <span class="category-amount">
-                  <strong>{{ category.difference > 0 ? '+' : '' }}{{ currency.format(category.difference) }}</strong>
-                  <small>{{ currency.format(category.previous) }} → {{ currency.format(category.current) }}</small>
-                </span>
-              </li>
-            }
-          </ul>
-        }
-      } @else {
+        <p>El total de gastos se mantuvo igual.</p>
+        } @if (movement.categories.length) {
+        <ul class="categories">
+          @for (category of movement.categories; track category.id) {
+          <li>
+            <span>{{ category.name }}</span>
+            <span class="category-amount">
+              <strong>{{ category.difference > 0 ? '+' : '' }}{{ currency.format(category.difference) }}</strong>
+              <small>{{ currency.format(category.previous) }} → {{ currency.format(category.current) }}</small>
+            </span>
+          </li>
+          }
+        </ul>
+        } } @else {
         <p>Aún no hay ingresos ni gastos registrados en {{ movement.previousLabel }}.</p>
-      }
+        }
       </div>
     </details>
 
@@ -72,61 +76,76 @@
       <summary>
         <strong>Presupuestos</strong>
         <small>
-          @if (exceededBudgets().length === 1) { 1 presupuesto excedido }
-          @else if (exceededBudgets().length > 1) { {{ exceededBudgets().length }} presupuestos excedidos }
-          @else if (budgetProgress().length) { Consulta cuánto te queda }
-          @else { Fija un límite por categoría }
+          @if (exceededBudgets().length === 1) { 1 presupuesto excedido } @else if (exceededBudgets().length > 1) { {{
+          exceededBudgets().length }} presupuestos excedidos } @else if (budgetProgress().length) { Consulta cuánto te
+          queda } @else { Fija un límite por categoría }
         </small>
       </summary>
       <div class="section-body">
-      <form class="budget-form" #budgetForm="ngForm" (ngSubmit)="saveBudget()">
-        <div class="ios-form-group">
-        <div class="ios-form-row">
-          <label id="budget-category-label">Categoría</label>
-          <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="budget-category-label" id="budget-category" name="budgetCategory" [ngModel]="budgetCategoryId"
-            (ionChange)="selectBudgetCategory($event.detail.value)" [disabled]="savingBudget()" required>
-            <ion-select-option value="" disabled>Selecciona una categoría</ion-select-option>
-            @for (category of expenseCategories(); track category.id) {
-              <ion-select-option [value]="category.id">{{ category.name }}</ion-select-option>
-            }
-          </ion-select>
-        </div>
-        <div class="ios-form-row">
-          <label for="budget-amount">Límite (COP)</label>
-          <input id="budget-amount" name="budgetAmount" type="number" min="0.01" step="0.01"
-            [(ngModel)]="budgetAmount" [disabled]="savingBudget()" required />
-        </div>
-        </div>
-        <button class="btn-primary-ios" type="submit" [disabled]="budgetForm.invalid || savingBudget()">
-          {{ savingBudget() ? 'Guardando…' : 'Guardar límite' }}
-        </button>
-      </form>
-      @if (budgetError()) {
+        <form class="budget-form" #budgetForm="ngForm" (ngSubmit)="saveBudget()">
+          <div class="ios-form-group">
+            <div class="ios-form-row">
+              <span class="ios-form-label" id="budget-category-label">Categoría</span>
+              <ion-select
+                interface="action-sheet"
+                mode="ios"
+                cancelText="Cancelar"
+                aria-labelledby="budget-category-label"
+                id="budget-category"
+                name="budgetCategory"
+                [ngModel]="budgetCategoryId"
+                (ionChange)="selectBudgetCategory($event.detail.value)"
+                [disabled]="savingBudget()"
+                required
+              >
+                <ion-select-option value="" disabled>Selecciona una categoría</ion-select-option>
+                @for (category of expenseCategories(); track category.id) {
+                <ion-select-option [value]="category.id">{{ category.name }}</ion-select-option>
+                }
+              </ion-select>
+            </div>
+            <div class="ios-form-row">
+              <label for="budget-amount">Límite (COP)</label>
+              <input
+                id="budget-amount"
+                name="budgetAmount"
+                type="number"
+                min="0.01"
+                step="0.01"
+                [(ngModel)]="budgetAmount"
+                [disabled]="savingBudget()"
+                required
+              />
+            </div>
+          </div>
+          <button class="btn-primary-ios" type="submit" [disabled]="budgetForm.invalid || savingBudget()">
+            {{ savingBudget() ? 'Guardando…' : 'Guardar límite' }}
+          </button>
+        </form>
+        @if (budgetError()) {
         <p role="alert">{{ budgetError() }}</p>
-      }
-
-      @for (budget of budgetProgress(); track budget.categoryId) {
+        } @for (budget of budgetProgress(); track budget.categoryId) {
         <div class="budget-row" [class.over-budget]="budget.remaining < 0">
           <div class="budget-line">
             <strong>{{ budget.name }}</strong>
             <span>{{ currency.format(budget.spent) }} de {{ currency.format(budget.amount) }}</span>
           </div>
-          <progress [attr.aria-label]="'Presupuesto usado en ' + budget.name"
-            [max]="budget.amount" [value]="budget.remaining < 0 ? budget.amount : budget.spent"></progress>
+          <progress
+            [attr.aria-label]="'Presupuesto usado en ' + budget.name"
+            [max]="budget.amount"
+            [value]="budget.remaining < 0 ? budget.amount : budget.spent"
+          ></progress>
           <div class="budget-line">
             <span>{{ percent.format(budget.spent / budget.amount) }} usado</span>
             <strong>
-              @if (budget.remaining < 0) {
-                Excedido por {{ currency.format(-budget.remaining) }}
-              } @else {
-                {{ currency.format(budget.remaining) }} disponible
-              }
+              @if (budget.remaining < 0) { Excedido por {{ currency.format(-budget.remaining) }} } @else { {{
+              currency.format(budget.remaining) }} disponible }
             </strong>
           </div>
         </div>
-      } @empty {
+        } @empty {
         <p>Este mes todavía no tiene presupuestos.</p>
-      }
+        }
       </div>
     </details>
 
@@ -136,48 +155,55 @@
         <small>Por categoría y por semana</small>
       </summary>
       <div class="section-body">
-    @if (totals.expenses > 0) {
-      <div class="charts">
-        <section class="chart-card" aria-labelledby="expense-heading">
-          <h2 id="expense-heading">¿A dónde va tu dinero?</h2>
-          <div class="donut" [style.background]="categoryChart().background" aria-hidden="true">
-            <div><small>Gastos del mes</small><strong>{{ currency.format(totals.expenses) }}</strong></div>
-          </div>
-        <ul class="categories">
-          @for (category of categoryChart().segments; track category.id) {
-            <li>
-              <span class="category-name"><i [style.background]="category.color" aria-hidden="true"></i>{{ category.name }}</span>
-              <span class="category-amount"><strong>{{ currency.format(category.amount) }}</strong><small>{{ percent.format(category.share) }}</small></span>
-            </li>
-          }
-        </ul>
-        </section>
+        @if (totals.expenses > 0) {
+        <div class="charts">
+          <section class="chart-card" aria-labelledby="expense-heading">
+            <h2 id="expense-heading">¿A dónde va tu dinero?</h2>
+            <div class="donut" [style.background]="categoryChart().background" aria-hidden="true">
+              <div><small>Gastos del mes</small><strong>{{ currency.format(totals.expenses) }}</strong></div>
+            </div>
+            <ul class="categories">
+              @for (category of categoryChart().segments; track category.id) {
+              <li>
+                <span class="category-name"
+                  ><i [style.background]="category.color" aria-hidden="true"></i>{{ category.name }}</span
+                >
+                <span class="category-amount"
+                  ><strong>{{ currency.format(category.amount) }}</strong
+                  ><small>{{ percent.format(category.share) }}</small></span
+                >
+              </li>
+              }
+            </ul>
+          </section>
 
-        <section class="chart-card" aria-labelledby="timeline-heading">
-          <h2 id="timeline-heading">Gastos a lo largo del mes</h2>
-          <ul class="periods">
-            @for (period of totals.periods; track period.start) {
+          <section class="chart-card" aria-labelledby="timeline-heading">
+            <h2 id="timeline-heading">Gastos a lo largo del mes</h2>
+            <ul class="periods">
+              @for (period of totals.periods; track period.start) {
               <li>
                 <div class="bar-track" aria-hidden="true">
                   <div class="bar" [style.height.%]="100 * period.amount / largestPeriod()"></div>
                 </div>
-                <span class="period-days">{{ period.start === period.end ? period.start : period.start + '–' + period.end }}</span>
+                <span class="period-days"
+                  >{{ period.start === period.end ? period.start : period.start + '–' + period.end }}</span
+                >
                 <strong>{{ currency.format(period.amount) }}</strong>
               </li>
-            }
-          </ul>
-          <p class="axis-label">Días del mes</p>
-        </section>
-      </div>
-    } @else {
-      <p>No hay gastos registrados en este mes.</p>
-    }
+              }
+            </ul>
+            <p class="axis-label">Días del mes</p>
+          </section>
+        </div>
+        } @else {
+        <p>No hay gastos registrados en este mes.</p>
+        }
       </div>
     </details>
 
     <a class="summary-link pocket-panel" routerLink="/tabs/goals">
       <strong>Metas de ahorro</strong><span aria-hidden="true">›</span>
     </a>
-  }
+    }
   </div>
 </ion-content>

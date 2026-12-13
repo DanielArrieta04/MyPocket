@@ -7,12 +7,11 @@
 
 <ion-content class="ion-padding pocket-subpage">
   <div class="categories-page">
-  @if (error()) {
+    @if (error()) {
     <p role="alert">{{ error() }}</p>
-  }
-  @if (loading()) {
+    } @if (loading()) {
     <p role="status">Cargando categorías…</p>
-  } @else {
+    } @else {
     <form (ngSubmit)="save()">
       <h2>{{ editing ? 'Renombrar categoría' : 'Nueva categoría' }}</h2>
       <div class="ios-form-group">
@@ -21,8 +20,17 @@
           <input id="category-name" name="name" [(ngModel)]="name" maxlength="60" placeholder="Ej. Mascotas" required />
         </div>
         <div class="ios-form-row">
-          <label id="category-type-label">Tipo</label>
-          <ion-select interface="action-sheet" mode="ios" cancelText="Cancelar" aria-labelledby="category-type-label" id="category-type" name="type" [(ngModel)]="type" [disabled]="!!editing || saving()">
+          <span class="ios-form-label" id="category-type-label">Tipo</span>
+          <ion-select
+            interface="action-sheet"
+            mode="ios"
+            cancelText="Cancelar"
+            aria-labelledby="category-type-label"
+            id="category-type"
+            name="type"
+            [(ngModel)]="type"
+            [disabled]="!!editing || saving()"
+          >
             <ion-select-option value="expense">Gasto</ion-select-option>
             <ion-select-option value="income">Ingreso</ion-select-option>
           </ion-select>
@@ -33,31 +41,30 @@
           {{ editing ? 'Guardar nombre' : 'Crear categoría' }}
         </ion-button>
         @if (editing) {
-          <ion-button type="button" fill="clear" [disabled]="saving()" (click)="cancel()">Cancelar</ion-button>
+        <ion-button type="button" fill="clear" [disabled]="saving()" (click)="cancel()">Cancelar</ion-button>
         }
       </div>
     </form>
 
     @for (group of types; track group.id) {
-      <section [attr.aria-labelledby]="'category-group-' + group.id">
-        <h2 [id]="'category-group-' + group.id">{{ group.label }}</h2>
-        <ul class="pocket-panel">
-          @for (category of categories(); track category.id) {
-            @if (category.type === group.id) {
-              <li>
-                <span>{{ category.name }} @if (category.archived) { <small>Archivada</small> }</span>
-                <div>
-                  <ion-button type="button" size="small" fill="clear" [disabled]="saving()" (click)="edit(category)">Renombrar</ion-button>
-                  <ion-button type="button" size="small" fill="clear" [disabled]="saving()" (click)="toggleArchive(category)">
-                    {{ category.archived ? 'Restaurar' : 'Archivar' }}
-                  </ion-button>
-                </div>
-              </li>
-            }
-          }
-        </ul>
-      </section>
-    }
-  }
+    <section [attr.aria-labelledby]="'category-group-' + group.id">
+      <h2 [id]="'category-group-' + group.id">{{ group.label }}</h2>
+      <ul class="pocket-panel">
+        @for (category of categories(); track category.id) { @if (category.type === group.id) {
+        <li>
+          <span>{{ category.name }} @if (category.archived) { <small>Archivada</small> }</span>
+          <div>
+            <ion-button type="button" size="small" fill="clear" [disabled]="saving()" (click)="edit(category)"
+              >Renombrar</ion-button
+            >
+            <ion-button type="button" size="small" fill="clear" [disabled]="saving()" (click)="toggleArchive(category)">
+              {{ category.archived ? 'Restaurar' : 'Archivar' }}
+            </ion-button>
+          </div>
+        </li>
+        } }
+      </ul>
+    </section>
+    } }
   </div>
 </ion-content>

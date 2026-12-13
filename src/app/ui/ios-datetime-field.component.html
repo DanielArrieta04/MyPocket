@@ -1,6 +1,8 @@
 <ion-datetime-button mode="ios" [datetime]="pickerId" [disabled]="disabled()">
   @if (presentation() === 'time' || presentation() === 'date-time') {
-    <span slot="time-target">{{ value() ? value().slice(presentation() === 'time' ? 0 : 11, presentation() === 'time' ? 5 : 16) : 'Elegir hora' }}</span>
+    <span slot="time-target">{{
+      value() ? value().slice(presentation() === 'time' ? 0 : 11, presentation() === 'time' ? 5 : 16) : 'Elegir hora'
+    }}</span>
   }
   @if (!value() && presentation() !== 'time') {
     <span slot="date-target">{{ presentation() === 'month-year' ? 'Elegir mes' : 'Elegir fecha' }}</span>

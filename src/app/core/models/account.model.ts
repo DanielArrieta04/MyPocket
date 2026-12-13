@@ -1,4 +1,3 @@
-
 export type AccountType = 'cash' | 'bank' | 'wallet';
 
 export interface Account {
