@@ -17,7 +17,7 @@ describe('parseReceipt', () => {
       amount: 35000, fractional: false, type: 'income',
     });
     expect(parseReceipt('Pago realizado\nValor de venta\n$ 35.000.66')).toMatchObject({
-      amount: null, fractional: true,
+      amount: 35000.66, fractional: true,
     });
     expect(parseReceipt('Pago realizado\nValor de venta\n$ 35.00.000').amount).toBeNull();
   });
@@ -45,7 +45,7 @@ describe('parseReceipt', () => {
   it('reads a QR amount when recognition splits the label, currency, and cents', () => {
     expect(parseReceipt('Pago realizado\nValor de\nventa\n$\n374 555\n,00').amount).toBe(374555);
     expect(parseReceipt('Pago realizado\nValor de venta S 374.555\n,66')).toMatchObject({
-      amount: null, fractional: true,
+      amount: 374555.66, fractional: true,
     });
   });
 
@@ -62,6 +62,6 @@ describe('parseReceipt', () => {
 
   it('leaves ambiguous totals and impossible dates blank and never rounds centavos', () => {
     expect(parseReceipt('Pago QR\n$35.000\n$40.000\nFecha 31/11/2026')).toMatchObject({ amount: null, date: '' });
-    expect(parseReceipt('Pago Tarjeta Nequi\n¿Cuánto? $50.939,66')).toMatchObject({ amount: null, fractional: true });
+    expect(parseReceipt('Pago Tarjeta Nequi\n¿Cuánto? $50.939,66')).toMatchObject({ amount: 50939.66, fractional: true });
   });
 });

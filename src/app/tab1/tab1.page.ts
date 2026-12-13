@@ -1,6 +1,6 @@
 
 import { CommonModule, formatDate } from '@angular/common';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, HostListener, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -22,10 +22,11 @@ import {
   IonTitle,
   IonToolbar
 } from '@ionic/angular';
-import { addOutline, closeOutline, createOutline, star, starOutline, trashOutline } from 'ionicons/icons';
+import { addOutline, closeOutline, createOutline, openOutline, star, starOutline, trashOutline } from 'ionicons/icons';
 
 import type { Account, AccountType } from '../core/models/account.model';
-import { copCurrency } from '../core/models/currency';
+import { localMonth, movementMonth } from '../core/models/calendar-month';
+import { copCurrency, isCopAmount, pesosToCents } from '../core/models/currency';
 import type { Transaction } from '../core/models/transaction.model';
 import { BankAlertsService, mayBeFromDavivienda, suggestNequiToNu, type BankDraft } from '../core/services/bank-alerts.service';
 import { BudgetService } from '../core/services/budget.service';
@@ -34,6 +35,7 @@ import { ExpenseFavoriteService } from '../core/services/expense-favorite.servic
 import type { ExpenseFavorite } from '../core/services/expense-favorite.service';
 import { MovementFeedbackService } from '../core/services/movement-feedback.service';
 import type { MovementFeedback } from '../core/services/movement-feedback.service';
+import { QuickMovementService } from '../core/services/quick-movement.service';
 import { RecurringMovementService } from '../core/services/recurring-movement.service';
 import { parseReceipt, SharedReceiptService } from '../core/services/shared-receipt.service';
 import type { MovementType } from '../core/services/transaction.service';
@@ -205,12 +207,25 @@ export class Tab1Page implements OnInit {
     }));
   });
   readonly sheetBreakpoints = [0, 0.92, 1];
+  readonly quickSheetBreakpoints = [0, 0.72, 1];
+  readonly openFormIcon = openOutline;
   readonly categories = this.finance.categories;
   readonly categoryNames = this.finance.categoryNames;
   readonly loading = this.finance.loading;
   readonly totalBalance = this.finance.totalBalance;
-  readonly totalIncome = this.finance.totalIncome;
-  readonly totalExpenses = this.finance.totalExpenses;
+  private readonly currentMonth = signal(localMonth(new Date()));
+  readonly monthlyTotals = computed(() => {
+    const month = this.currentMonth();
+    let income = 0;
+    let expenses = 0;
+    for (const movement of this.transactions()) {
+      if (movementMonth(movement.date) !== month) continue;
+      if (movement.type === 'income') income += pesosToCents(movement.amount);
+      if (movement.type === 'expense') expenses += pesosToCents(movement.amount);
+    }
+    return { income: income / 100, expenses: expenses / 100 };
+  });
+  readonly quickMovement = inject(QuickMovementService);
 
   readonly saving = signal(false);
   readonly error = signal('');
@@ -219,6 +234,7 @@ export class Tab1Page implements OnInit {
   name = '';
   type: AccountType = 'wallet';
   openingBalance: number | null = null;
+  accountToAdjust: Account | null = null;
 
   // Formulario de movimientos
   selectedAccountId = '';
@@ -242,6 +258,16 @@ export class Tab1Page implements OnInit {
   constructor() {
     effect(() => {
       if (this.historyOnly || this.loading() || this.dialogClosing() || this.dialog()) return;
+      const request = this.quickMovement.pending();
+      if (!request) return;
+      this.quickMovement.consume();
+      if (request.draftId) void this.openIncomeNotice(request.draftId);
+      else if (this.quickMovement.floating() && !this.accounts().length) this.openFullForm();
+      else this.startMovement();
+    });
+
+    effect(() => {
+      if (this.historyOnly || this.loading() || this.dialogClosing() || this.dialog()) return;
       const shared = this.sharedReceipt.receipt();
       if (shared === null || !this.accounts().length) return;
       const { text } = shared;
@@ -259,12 +285,22 @@ export class Tab1Page implements OnInit {
       this.receiptDestinationAccountId = receipt.destinationBank ? this.accountForBank(receipt.destinationBank) : '';
       this.selectedAccountId = text && (!shared.pdf || bank === 'Davivienda') ? this.accountForBank(bank) : '';
       this.receiptHint = !text ? 'No se pudo leer este comprobante. Puedes completar los datos o cerrar la revisión.'
-        : receipt.fractional
-        ? 'El importe tiene centavos. MyPocket solo admite pesos enteros por ahora.'
         : receipt.amount === null || !receipt.date
           ? 'Completa los datos que faltan antes de guardar.'
           : 'Revisa los datos del comprobante antes de guardar.';
     });
+  }
+
+  private async openIncomeNotice(id: string): Promise<void> {
+    await this.bankAlerts.refresh();
+    const draft = this.bankDrafts().find(item => item.id === id && item.direction === 'income');
+    if (draft && this.accounts().length) {
+      this.reviewBankDraft(draft, this.suggestedTransfers().get(id));
+    } else if (this.quickMovement.floating()) {
+      this.openFullForm();
+    } else {
+      this.error.set(draft ? 'Crea una cuenta para registrar este ingreso.' : 'Este aviso ya no está pendiente.');
+    }
   }
 
   useReceiptDestination(): void {
@@ -343,7 +379,7 @@ export class Tab1Page implements OnInit {
       : 'Aviso de ' + bank + '. Verifica la fecha y el tipo antes de guardar.';
     if (draft.displayedAmount) {
       this.receiptHint = draft.amount === null
-        ? 'Davivienda mostró ' + draft.displayedAmount + '. MyPocket guarda importes en pesos enteros.'
+        ? 'Davivienda mostró ' + draft.displayedAmount + '. Completa el importe antes de guardar.'
         : 'Revisa el importe y el tipo del movimiento de Davivienda.';
     }
     if (pair) {
@@ -462,13 +498,14 @@ export class Tab1Page implements OnInit {
     for (const movement of this.transactions()) {
       if (movement.type !== 'expense' || movement.categoryId !== budget.categoryId ||
         formatDate(movement.date, 'yyyy-MM', 'en-US') !== month) continue;
-      spent += movement.amount;
+      spent += pesosToCents(movement.amount);
       if (movement.id === this.editing?.id) replacedAmount = movement.amount;
     }
-    const available = budget.amount - spent;
+    const availableCents = pesosToCents(budget.amount) - spent;
+    const available = availableCents / 100;
     const amount = this.movementAmount ?? 0;
-    const projected = Number.isSafeInteger(amount) && amount > 0
-      ? available + replacedAmount - amount : null;
+    const projected = isCopAmount(amount) && amount > 0
+      ? (availableCents + pesosToCents(replacedAmount) - pesosToCents(amount)) / 100 : null;
     return { available, projected };
   }
 
@@ -505,6 +542,11 @@ export class Tab1Page implements OnInit {
     this.loadBudgetPreview();
   }
 
+  startMovement(): void {
+    if (this.accounts().length) this.openNewMovement();
+    else this.dialog.set('account');
+  }
+
   openNewMovement(): void {
     this.cancelEdit();
     this.selectedAccountId ||= this.accounts()[0]?.id ?? '';
@@ -519,11 +561,25 @@ export class Tab1Page implements OnInit {
     this.dialog.set(null);
   }
 
+  openFullForm(): void {
+    void this.quickMovement.openFullForm().catch(() => {
+      this.error.set('No se pudo abrir el formulario completo.');
+    });
+  }
+
   onDialogDismiss(): void {
     this.dialog.set(null);
     this.favoriteMovement = null;
     this.cancelEdit();
+    if (this.accountToAdjust) this.openingBalance = null;
+    this.accountToAdjust = null;
     this.dialogClosing.set(false);
+    if (this.quickMovement.floating()) {
+      const saved = this.pendingFeedback !== null;
+      this.pendingFeedback = null;
+      void this.quickMovement.finishWindow(saved).catch(() => this.openFullForm());
+      return;
+    }
     if (this.pendingFeedback) {
       this.feedback.show(this.pendingFeedback);
       this.pendingFeedback = null;
@@ -531,8 +587,9 @@ export class Tab1Page implements OnInit {
   }
 
   async ionViewWillEnter(): Promise<void> {
+    this.refreshCurrentMonth();
     void this.favoriteService.load().catch(() => {});
-    if (this.historyOnly) return;
+    if (this.historyOnly || this.quickMovement.floating()) return;
     void this.bankAlerts.refresh();
     try {
       const rules = await this.recurring.getAll();
@@ -541,6 +598,11 @@ export class Tab1Page implements OnInit {
     } catch {
       this.pendingRecurring.set(0);
     }
+  }
+
+  @HostListener('document:visibilitychange')
+  refreshCurrentMonth(): void {
+    this.currentMonth.set(localMonth(new Date()));
   }
 
   cancelEdit(): void {
@@ -613,6 +675,12 @@ export class Tab1Page implements OnInit {
     this.error.set('');
 
     try {
+      if (this.accountToAdjust) {
+        if (this.openingBalance === null) throw new Error('Ingresa el saldo que aparece en el banco.');
+        await this.finance.adjustAccountBalance(this.accountToAdjust.id, this.openingBalance);
+        this.closeDialog();
+        return;
+      }
       const account = await this.finance.addAccount(
         this.name,
         this.type,
@@ -636,6 +704,14 @@ export class Tab1Page implements OnInit {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  openBalanceAdjustment(account: Account): void {
+    if (this.saving()) return;
+    this.accountToAdjust = account;
+    this.openingBalance = this.getAccountBalance(account);
+    this.error.set('');
+    this.dialog.set('account');
   }
 
   async createMovement(): Promise<void> {
@@ -709,7 +785,6 @@ export class Tab1Page implements OnInit {
         ? `${this.getAccountName(this.selectedAccountId)} → ${this.getAccountName(this.destinationAccountId)}`
         : movement.description || (movement.type === 'expense' ? 'Gasto guardado' : 'Ingreso guardado');
       this.pendingFeedback = { id: movement.id, title, amount: movement.amount };
-      this.closeDialog();
       const ids = [bankDraftId, pairedTransfer ? pair.id : receiptIncomingId]
         .filter((id): id is string => !!id);
       if (ids.length) {
@@ -718,6 +793,7 @@ export class Tab1Page implements OnInit {
           this.bankAlerts.error.set('Se guardó el movimiento. No se pudo quitar el aviso.');
         }
       }
+      this.closeDialog();
     } catch (error) {
       this.error.set(
         error instanceof Error

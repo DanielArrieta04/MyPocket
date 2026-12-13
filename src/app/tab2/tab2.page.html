@@ -93,7 +93,7 @@
         </div>
         <div class="ios-form-row">
           <label for="budget-amount">Límite (COP)</label>
-          <input id="budget-amount" name="budgetAmount" type="number" min="1" step="1"
+          <input id="budget-amount" name="budgetAmount" type="number" min="0.01" step="0.01"
             [(ngModel)]="budgetAmount" [disabled]="savingBudget()" required />
         </div>
         </div>

@@ -4,4 +4,14 @@
     <string name="title_activity_main">MyPocket</string>
     <string name="package_name">com.mypocket.app</string>
     <string name="custom_url_scheme">com.mypocket.app</string>
+    <string name="register_movement">Registrar movimiento</string>
+    <string name="quick_movement_saved">Movimiento guardado</string>
+    <string name="bank_income_channel">Ingresos por revisar</string>
+    <string name="bank_income_title">Recibiste %1$s en %2$s</string>
+    <string name="bank_income_private">Tienes un ingreso por revisar</string>
+    <string name="bank_income_message">Confirma si fue un ingreso o una transferencia entre tus cuentas.</string>
+    <string name="bank_income_review">Revisar</string>
+    <string name="automatic_purchase_channel">Compras guardadas</string>
+    <string name="automatic_purchase_title">Gasto de %1$s guardado</string>
+    <string name="automatic_purchase_undo">Deshacer</string>
 </resources>

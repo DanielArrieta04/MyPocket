@@ -1,3 +1,4 @@
+import { isCopAmount } from '../models/currency';
 import { inject, Injectable } from '@angular/core';
 
 import { DatabaseService } from '../database/database.service';
@@ -28,8 +29,8 @@ export class RecurringMovementService {
   ): Promise<void> {
     const description = input.description.trim();
     if (!description) throw new Error('Escribe una descripción.');
-    if (!Number.isSafeInteger(input.amount) || input.amount <= 0) {
-      throw new Error('Ingresa un monto en pesos enteros mayor que cero.');
+    if (!isCopAmount(input.amount) || input.amount <= 0) {
+      throw new Error('Ingresa un monto en COP mayor que cero.');
     }
     await this.validateDate(input.startDate, existing?.id);
 

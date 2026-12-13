@@ -1,3 +1,4 @@
+import { isCopAmount } from '../models/currency';
 import { inject, Injectable } from '@angular/core';
 import type { capSQLiteSet } from '@capacitor-community/sqlite';
 
@@ -8,8 +9,7 @@ type Validator = (value: unknown) => boolean;
 type BackupRows = Record<string, Value[][]>;
 
 const text: Validator = value => typeof value === 'string';
-const integer: Validator = value => Number.isSafeInteger(value);
-const amount: Validator = value => typeof value === 'number' && integer(value) && value > 0;
+const amount: Validator = value => typeof value === 'number' && isCopAmount(value) && value > 0;
 const date: Validator = value => typeof value === 'string' &&
   /^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(value) && Number.isFinite(Date.parse(value));
 const day: Validator = value => typeof value === 'string' && value.length === 10 &&
@@ -21,7 +21,7 @@ const movementType = oneOf('income', 'expense');
 
 // El orden permite restaurar primero las filas referenciadas por otras tablas.
 const TABLES: Record<string, Record<string, Validator>> = {
-  accounts: { id: text, name: text, type: oneOf('cash', 'bank', 'wallet'), opening_balance: integer, created_at: date },
+  accounts: { id: text, name: text, type: oneOf('cash', 'bank', 'wallet'), opening_balance: isCopAmount, created_at: date },
   categories: { id: text, name: text, type: movementType, icon: nullable(text), color: nullable(text) },
   archived_categories: { category_id: text },
   transactions: {
@@ -40,7 +40,7 @@ const TABLES: Record<string, Record<string, Validator>> = {
   },
   recurring_confirmations: { rule_id: text, occurrence_date: day },
   paused_recurring_movements: { rule_id: text },
-  savings_goals: { id: text, name: text, target: amount, saved: value => integer(value) && Number(value) >= 0 },
+  savings_goals: { id: text, name: text, target: amount, saved: value => isCopAmount(value) && Number(value) >= 0 },
   expense_favorites: { id: text, account_id: text, category_id: nullable(text), description: text },
 };
 

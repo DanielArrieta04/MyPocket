@@ -1,3 +1,4 @@
+import { isCopAmount, pesosToCents } from '../models/currency';
 
 import { inject, Injectable } from '@angular/core';
 
@@ -39,8 +40,8 @@ export class AccountService {
       throw new Error('El nombre es obligatorio');
     }
 
-    if (!Number.isSafeInteger(openingBalance) || openingBalance < 0) {
-      throw new Error('El saldo debe ser un entero positivo o cero');
+    if (!isCopAmount(openingBalance) || openingBalance < 0) {
+      throw new Error('El saldo debe ser cero o positivo y tener hasta dos decimales');
     }
 
     const account: Account = {
@@ -69,5 +70,19 @@ export class AccountService {
     await this.database.save();
 
     return account;
+  }
+
+  async adjustBalance(id: string, balance: number): Promise<void> {
+    if (!isCopAmount(balance)) throw new Error('Ingresa un saldo en COP con hasta dos decimales.');
+
+    const db = await this.database.getConnection();
+    await db.run(
+      `UPDATE accounts SET opening_balance = (? - COALESCE((
+        SELECT SUM(CASE WHEN type IN ('income', 'transfer_in') THEN 1 ELSE -1 END * ROUND(amount * 100))
+        FROM transactions WHERE account_id = accounts.id
+      ), 0)) / 100.0 WHERE id = ?;`,
+      [pesosToCents(balance), id]
+    );
+    await this.database.save();
   }
 }

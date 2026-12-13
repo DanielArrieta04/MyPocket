@@ -2,6 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { PluginListenerHandle } from '@capacitor/core';
+import { isCopAmount } from '../models/currency';
 
 interface SharedReceipt {
   text: string;
@@ -31,8 +32,8 @@ function readAmount(text: string): { amount: number; fractional: boolean } | nul
   const ocrDecimalDot = /^(\d{1,3}(?:\.\d{3})+)\.(\d{2})$/.exec(token);
   const match = colombian ?? english ?? ocrDecimalDot;
   if (!match) return null;
-  const amount = Number(match[1].replace(/[.,]/g, ''));
-  return Number.isSafeInteger(amount) && amount > 0
+  const amount = Number(match[1].replace(/[.,]/g, '') + '.' + (match[2] ?? '00'));
+  return isCopAmount(amount) && amount > 0
     ? { amount, fractional: Number(match[2] ?? 0) > 0 } : null;
 }
 
@@ -108,7 +109,7 @@ export function parseReceipt(text: string): {
   const recipient = destination?.[2] ?? text.match(/^(?:¿)?(?:a d[oó]nde lleg[oó] la plata|a qui[eé]n le enviaste|comercio|destinatario|beneficiario|remitente|(?:de|para)[^\S\r\n]*(?=[:\r\n]))\s*[?:]?[^\S\r\n]*(?:\r?\n)?([^\r\n]+)/im)?.[1];
   const description = recipient?.trim().slice(0, 150) ?? '';
   return {
-    amount: money && !money.fractional ? money.amount : null,
+    amount: money?.amount ?? null,
     fractional: money?.fractional ?? false,
     date,
     ...(time ? { time } : {}),

@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(SharedReceiptPlugin.class);
         registerPlugin(BankAlertsPlugin.class);
+        registerPlugin(QuickMovementPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

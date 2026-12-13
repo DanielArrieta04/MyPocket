@@ -1,18 +1,21 @@
+@if (!quickMovement.floating()) {
 <ion-header>
   <ion-toolbar>
     <ion-title>{{ historyOnly ? 'Historial' : 'MyPocket' }}</ion-title>
     @if (!historyOnly && !loading()) {
     <ion-buttons slot="end">
       <ion-button class="add-movement" type="button" aria-label="Nuevo movimiento"
-        (click)="accounts().length ? openNewMovement() : dialog.set('account')">
+        (click)="startMovement()">
         <ion-icon slot="icon-only" [icon]="addIcon" aria-hidden="true"></ion-icon>
       </ion-button>
     </ion-buttons>
     }
   </ion-toolbar>
 </ion-header>
+}
 
 <ion-content>
+  @if (!quickMovement.floating()) {
   <div class="page-column">
     @if (loading()) {
     <p role="status">Cargando…</p>
@@ -23,8 +26,8 @@
       <p>Saldo disponible</p>
       <h1>{{ formatMoney(totalBalance()) }}</h1>
       <div class="summary-details">
-        <div><small>Ingresos</small><strong>{{ formatMoney(totalIncome()) }}</strong></div>
-        <div><small>Gastos</small><strong>{{ formatMoney(totalExpenses()) }}</strong></div>
+        <div><small>Ingresos del mes</small><strong>{{ formatMoney(monthlyTotals().income) }}</strong></div>
+        <div><small>Gastos del mes</small><strong>{{ formatMoney(monthlyTotals().expenses) }}</strong></div>
       </div>
     </div>
 
@@ -42,7 +45,8 @@
             >{{ account.type === 'cash' ? 'Efectivo' : account.type === 'bank' ? 'Banco' : 'Billetera digital' }}</small
           >
         </div>
-        <strong>{{ formatMoney(getAccountBalance(account)) }}</strong>
+        <button type="button" class="account-balance" [attr.aria-label]="'Ajustar saldo de ' + account.name"
+          (click)="openBalanceAdjustment(account)">{{ formatMoney(getAccountBalance(account)) }}</button>
       </div>
       } @empty { @if (!loading()) {
       <p>Aún no tienes cuentas.</p>
@@ -67,6 +71,10 @@
       }
       @if (!bankAlerts.enabled()) {
       <p>Los avisos son opcionales. Puedes compartir comprobantes sin activar el acceso a notificaciones.</p>
+      } @else if (!bankAlerts.incomeNotifications()) {
+      <ion-button type="button" fill="clear" size="small" (click)="bankAlerts.enableIncomeNotifications()">
+        Notificar ingresos
+      </ion-button>
       }
       @if (bankAlerts.error()) {
       <p role="alert">{{ bankAlerts.error() }}</p>
@@ -271,13 +279,14 @@
     </section>
   </div>
 
+  }
   <ion-modal
     class="movement-sheet ios-form-modal"
     mode="ios"
     [handle]="true"
     [isOpen]="dialog() !== null"
-    [breakpoints]="sheetBreakpoints"
-    [initialBreakpoint]="0.92"
+    [breakpoints]="quickMovement.floating() ? quickSheetBreakpoints : sheetBreakpoints"
+    [initialBreakpoint]="quickMovement.floating() ? 0.72 : 0.92"
     [backdropDismiss]="!saving()"
     (didDismiss)="onDialogDismiss()"
     aria-label="Formulario de MyPocket"
@@ -292,11 +301,19 @@
             <h2 id="movement-form-title">
               @switch (dialog()) {
                 @case ('movement') { {{ editing ? 'Editar movimiento' : bankDraft ? 'Revisar aviso' : receiptReview ? 'Revisar comprobante' : 'Nuevo movimiento' }} }
-                @case ('account') { Nueva cuenta }
+                @case ('account') { {{ accountToAdjust ? 'Ajustar saldo' : 'Nueva cuenta' }} }
                 @case ('favorite') { Guardar como favorito }
               }
             </h2>
           </ion-title>
+        @if (quickMovement.floating()) {
+        <ion-buttons slot="end">
+          <ion-button fill="clear" type="button" aria-label="Abrir formulario completo"
+            [disabled]="saving()" (click)="openFullForm()">
+            <ion-icon slot="icon-only" [icon]="openFormIcon" aria-hidden="true"></ion-icon>
+          </ion-button>
+        </ion-buttons>
+        }
         </ion-toolbar>
       </ion-header>
       <ion-content class="ion-padding">
@@ -348,10 +365,10 @@
                   id="movement-amount"
                   name="movementAmount"
                   type="number"
-                  min="1"
-                  step="1"
+                  min="0.01"
+                  step="0.01"
                   placeholder="0"
-                  inputmode="numeric"
+                  inputmode="decimal"
                   [(ngModel)]="movementAmount"
                   required
                 />
@@ -491,22 +508,26 @@
         <!-- CREAR CUENTAS -->
         <section class="form-section">
           <form (ngSubmit)="createAccount()">
+            @if (accountToAdjust; as account) {
+              <p>Escribe el saldo actual de {{ account.name }}. El ajuste se aplica al saldo inicial de la cuenta.</p>
+            }
             <div class="hero-amount-input">
-              <label for="account-balance">Saldo inicial (COP)</label>
+              <label for="account-balance">{{ accountToAdjust ? 'Saldo actual (COP)' : 'Saldo inicial (COP)' }}</label>
               <div class="hero-amount-value">
                 <span aria-hidden="true">$</span>
                 <input
                   id="account-balance"
                   name="accountBalance"
                   type="number"
-                  min="0"
-                  step="1"
-                  inputmode="numeric"
+                  [min]="accountToAdjust ? null : 0"
+                  step="0.01"
+                  inputmode="decimal"
                   placeholder="0"
                   [(ngModel)]="openingBalance"
                 />
               </div>
             </div>
+            @if (!accountToAdjust) {
             <div class="ios-form-group">
               <div class="ios-form-row">
                 <label for="account-name">Nombre</label>
@@ -531,9 +552,10 @@
               </div>
 
             </div>
+            }
 
-            <ion-button class="btn-primary-ios" type="submit" expand="block" [disabled]="saving() || loading() || !name.trim()">
-              {{ saving() ? 'Guardando...' : 'Crear cuenta' }}
+            <ion-button class="btn-primary-ios" type="submit" expand="block" [disabled]="saving() || loading() || (accountToAdjust ? openingBalance === null : !name.trim())">
+              {{ saving() ? 'Guardando…' : accountToAdjust ? 'Guardar saldo' : 'Crear cuenta' }}
             </ion-button>
           </form>
         </section>

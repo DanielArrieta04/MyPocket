@@ -1,3 +1,4 @@
+import { pesosToCents } from '../models/currency';
 
 import { computed, inject, Injectable, signal } from '@angular/core';
 
@@ -44,7 +45,7 @@ export class FinanceStore {
     const result = new Map<string, number>();
 
     for (const account of this._accounts()) {
-      result.set(account.id, account.openingBalance);
+      result.set(account.id, pesosToCents(account.openingBalance));
     }
 
     for (const movement of this._transactions()) {
@@ -60,27 +61,28 @@ export class FinanceStore {
         ? movement.amount
         : -movement.amount;
 
-      result.set(movement.accountId, current + difference);
+      result.set(movement.accountId, current + pesosToCents(difference));
     }
 
+    for (const [id, cents] of result) result.set(id, cents / 100);
     return result;
   });
 
   readonly totalBalance = computed(() =>
     Array.from(this.balances().values())
-      .reduce((total, balance) => total + balance, 0)
+      .reduce((total, balance) => total + pesosToCents(balance), 0) / 100
   );
 
   readonly totalIncome = computed(() =>
     this._transactions()
       .filter(movement => movement.type === 'income')
-      .reduce((total, movement) => total + movement.amount, 0)
+      .reduce((total, movement) => total + pesosToCents(movement.amount), 0) / 100
   );
 
   readonly totalExpenses = computed(() =>
     this._transactions()
       .filter(movement => movement.type === 'expense')
-      .reduce((total, movement) => total + movement.amount, 0)
+      .reduce((total, movement) => total + pesosToCents(movement.amount), 0) / 100
   );
 
   balanceFor(accountId: string): number {
@@ -94,6 +96,11 @@ export class FinanceStore {
       throw error;
     });
     return this.loadPromise;
+  }
+
+  async refreshMovements(): Promise<void> {
+    await this.load();
+    this._transactions.set(await this.transactionService.getAll());
   }
 
   private async loadFromDatabase(): Promise<void> {
@@ -137,6 +144,11 @@ export class FinanceStore {
     this._accounts.update(accounts => [account, ...accounts]);
 
     return account;
+  }
+
+  async adjustAccountBalance(id: string, balance: number): Promise<void> {
+    await this.accountService.adjustBalance(id, balance);
+    this._accounts.set(await this.accountService.getAll());
   }
 
   // Registrar movimiento y actualizar estado

@@ -252,6 +252,31 @@ ion-modal.ios-form-modal {
   --border-radius: 24px 24px 0 0;
 }
 
+html.quick-movement-window,
+html.quick-movement-window body,
+.quick-movement-window ion-app,
+.quick-movement-window ion-router-outlet {
+  background: transparent;
+}
+
+.quick-movement-window ion-tab-bar {
+  visibility: hidden;
+}
+
+.quick-movement-window app-tab1 > ion-content {
+  --background: transparent;
+}
+
+.quick-movement-window ion-modal.movement-sheet {
+  --backdrop-opacity: 0.28;
+  --border-radius: 24px 24px 0 0;
+  --width: min(100%, 520px);
+}
+
+.quick-movement-window ion-modal.movement-sheet::part(content) {
+  border-radius: 24px 24px 0 0;
+}
+
 .ios-form-modal ion-content,
 .ios-form-modal ion-toolbar {
   --background: var(--ion-background-color);

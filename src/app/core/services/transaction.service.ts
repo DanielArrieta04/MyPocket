@@ -1,3 +1,4 @@
+import { isCopAmount } from '../models/currency';
 
 import { inject, Injectable } from '@angular/core';
 
@@ -64,8 +65,8 @@ export class TransactionService {
   private readonly categories = inject(CategoryService);
 
   async confirmRecurring(rule: RecurringMovement, amount: number): Promise<Transaction> {
-    if (!Number.isSafeInteger(amount) || amount <= 0) {
-      throw new Error('Ingresa un monto en pesos enteros mayor que cero.');
+    if (!isCopAmount(amount) || amount <= 0) {
+      throw new Error('Ingresa un monto en COP mayor que cero.');
     }
     const db = await this.database.getConnection();
     const movement: Transaction = {
@@ -124,8 +125,8 @@ export class TransactionService {
       throw new Error('Tipo de movimiento inválido');
     }
 
-    if (!Number.isSafeInteger(amount) || amount <= 0) {
-      throw new Error('El valor debe ser un entero mayor que cero');
+    if (!isCopAmount(amount) || amount <= 0) {
+      throw new Error('El importe en COP debe ser mayor que cero y tener hasta dos decimales');
     }
 
     const db = await this.database.getConnection();
@@ -179,8 +180,8 @@ export class TransactionService {
       throw new Error('Selecciona dos cuentas distintas');
     }
 
-    if (!Number.isSafeInteger(amount) || amount <= 0) {
-      throw new Error('El valor debe ser un entero mayor que cero');
+    if (!isCopAmount(amount) || amount <= 0) {
+      throw new Error('El importe en COP debe ser mayor que cero y tener hasta dos decimales');
     }
 
     const db = await this.database.getConnection();
@@ -251,8 +252,8 @@ export class TransactionService {
   }
 
   async update(id: string, changes: MovementChanges): Promise<Transaction[]> {
-    if (!Number.isSafeInteger(changes.amount) || changes.amount <= 0) {
-      throw new Error('El valor debe ser un entero mayor que cero');
+    if (!isCopAmount(changes.amount) || changes.amount <= 0) {
+      throw new Error('El importe en COP debe ser mayor que cero y tener hasta dos decimales');
     }
     if (!Number.isFinite(Date.parse(changes.date))) {
       throw new Error('Selecciona una fecha válida');

@@ -1,3 +1,4 @@
+import { isCopAmount } from '../models/currency';
 import { inject, Injectable } from '@angular/core';
 
 import { DatabaseService } from '../database/database.service';
@@ -22,9 +23,9 @@ export class SavingsGoalService {
   async save(goal: SavingsGoal): Promise<void> {
     const name = goal.name.trim();
     if (!name || name.length > 60) throw new Error('Escribe un nombre de 1 a 60 caracteres.');
-    if (!Number.isSafeInteger(goal.target) || goal.target <= 0 ||
-      !Number.isSafeInteger(goal.saved) || goal.saved < 0) {
-      throw new Error('Ingresa un objetivo mayor que cero y un ahorro válido en pesos enteros.');
+    if (!isCopAmount(goal.target) || goal.target <= 0 ||
+      !isCopAmount(goal.saved) || goal.saved < 0) {
+      throw new Error('Ingresa un objetivo mayor que cero y un ahorro válido en COP.');
     }
 
     const db = await this.database.getConnection();

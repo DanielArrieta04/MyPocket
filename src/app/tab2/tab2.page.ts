@@ -4,15 +4,11 @@ import { RouterLink } from '@angular/router';
 import { IonHeader, IonToolbar, IonTitle, IonContent, IonSelect, IonSelectOption } from '@ionic/angular';
 import { IosDatetimeFieldComponent } from '../ui/ios-datetime-field.component';
 
-import { copCurrency } from '../core/models/currency';
+import { copCurrency, pesosToCents } from '../core/models/currency';
+import { localMonth, movementMonth } from '../core/models/calendar-month';
 import { BudgetService } from '../core/services/budget.service';
 import type { MonthlyBudget } from '../core/services/budget.service';
 import { FinanceStore } from '../core/store/finance.store';
-
-function localMonth(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  return `${date.getFullYear()}-${month}`;
-}
 
 const CATEGORY_COLORS = [
   '#2563eb', '#0f9d83', '#e67721', '#8b5cf6', '#dc4768',
@@ -70,7 +66,7 @@ export class Tab2Page {
         name: currentCategory?.name ?? previousCategory?.name,
         current: currentAmount,
         previous: previousAmount,
-        difference: currentAmount - previousAmount,
+        difference: (pesosToCents(currentAmount) - pesosToCents(previousAmount)) / 100,
       };
     }).filter(category => category.difference !== 0)
       .sort((a, b) => Math.abs(b.difference) - Math.abs(a.difference));
@@ -78,7 +74,7 @@ export class Tab2Page {
     return {
       previousLabel: this.monthLabel.format(date),
       available: previous.income > 0 || previous.expenses > 0,
-      expenseDifference: current.expenses - previous.expenses,
+      expenseDifference: (pesosToCents(current.expenses) - pesosToCents(previous.expenses)) / 100,
       categories,
     };
   });
@@ -99,28 +95,30 @@ export class Tab2Page {
     for (const movement of this.finance.transactions()) {
       const dateOnly = movement.date.length === 10;
       const date = new Date(movement.date);
-      const movementMonth = dateOnly ? movement.date.slice(0, 7) : localMonth(date);
-      if (movementMonth !== month) continue;
+      if (movementMonth(movement.date) !== month) continue;
 
+      const cents = pesosToCents(movement.amount);
       if (movement.type === 'income') {
-        income += movement.amount;
+        income += cents;
       } else if (movement.type === 'expense') {
-        expenses += movement.amount;
+        expenses += cents;
         const day = dateOnly ? Number(movement.date.slice(8, 10)) : date.getDate();
         const period = periods[Math.floor((day - 1) / 7)];
-        if (period) period.amount += movement.amount;
+        if (period) period.amount += cents;
         const categoryId = categoryNames.has(movement.categoryId ?? '') ? movement.categoryId : null;
-        expensesByCategory.set(categoryId, (expensesByCategory.get(categoryId) ?? 0) + movement.amount);
+        expensesByCategory.set(categoryId, (expensesByCategory.get(categoryId) ?? 0) + cents);
       }
     }
 
     const categories = Array.from(expensesByCategory, ([id, amount]) => ({
       id,
       name: id ? categoryNames.get(id) ?? 'Sin categoría' : 'Sin categoría',
-      amount,
+      amount: amount / 100,
     })).sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name, 'es'));
 
-    return { income, expenses, categories, periods };
+    return { income: income / 100, expenses: expenses / 100, categories, periods: periods.map(period => ({
+      ...period, amount: period.amount / 100,
+    })) };
   }
 
   readonly categoryChart = computed(() => {
@@ -157,7 +155,7 @@ export class Tab2Page {
         ...budget,
         name: names.get(budget.categoryId) ?? 'Categoría',
         spent,
-        remaining: budget.amount - spent,
+        remaining: (pesosToCents(budget.amount) - pesosToCents(spent)) / 100,
       };
     }).sort((a, b) => a.name.localeCompare(b.name, 'es'));
   });

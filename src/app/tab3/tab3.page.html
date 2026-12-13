@@ -35,7 +35,7 @@
             <div class="ios-form-group">
               <div class="ios-form-row">
                 <label [for]="'confirm-' + rule.id">Monto de esta vez (COP)</label>
-                <input [id]="'confirm-' + rule.id" type="number" min="1" step="1"
+                <input [id]="'confirm-' + rule.id" type="number" min="0.01" step="0.01"
                   [ngModel]="confirmationAmounts[rule.id] === undefined ? rule.amount : confirmationAmounts[rule.id]"
                   (ngModelChange)="confirmationAmounts[rule.id] = $event" />
               </div>
@@ -98,7 +98,7 @@
             </div>
             <div class="ios-form-row">
               <label for="rule-amount">Monto (COP)</label>
-              <input id="rule-amount" name="amount" type="number" min="1" step="1" [(ngModel)]="amount" required />
+              <input id="rule-amount" name="amount" type="number" min="0.01" step="0.01" [(ngModel)]="amount" required />
             </div>
             <div class="ios-form-row">
               <label id="rule-frequency-label">Frecuencia</label>

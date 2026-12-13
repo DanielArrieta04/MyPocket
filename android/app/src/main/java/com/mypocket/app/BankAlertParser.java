@@ -12,8 +12,29 @@ final class BankAlertParser {
     private static final Pattern NEQUI_SENT_TITLE = Pattern.compile("^Tu plata llegó con éxito(?:\\s+💜)?$", Pattern.CASE_INSENSITIVE);
     private static final Pattern NEQUI_SENT_BODY = Pattern.compile("^Envío exitoso, la plata ya está en el Nequi destino\\..*$", Pattern.CASE_INSENSITIVE);
     private static final Pattern NU_RECEIVED = Pattern.compile("^Recibiste \\$?\\s*" + MONEY + " en tu cuenta$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern NEQUI_PURCHASE = Pattern.compile(
+        "^(?:NEQUI:\\s*)?Pagaste \\$?\\s*" + MONEY + " en (.{1,120})$", Pattern.CASE_INSENSITIVE
+    );
+    private static final Pattern DAVIVIENDA_TRANSFER = Pattern.compile(
+        "^DAVIVIENDA Descuento Transferencia a una llave \\$\\s*"
+            + "([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\\s*,\\s*Cta de Ahorros\\b.*$",
+        Pattern.CASE_INSENSITIVE
+    );
 
-    record Draft(String direction, Long amount) {}
+    record Draft(String direction, Number amount) {}
+    record Purchase(Number amount, String merchant) {}
+
+    static Purchase parseNequiPurchase(String text) {
+        Matcher match = NEQUI_PURCHASE.matcher(text.replaceAll("[\\s\\u00a0\\u202f]+", " ").trim());
+        if (!match.matches()) return null;
+        Draft draft = withAmount("expense", match.group(1));
+        return draft == null ? null : new Purchase(draft.amount(), match.group(2));
+    }
+
+    static Draft parseDaviviendaTransfer(String text) {
+        Matcher match = DAVIVIENDA_TRANSFER.matcher(text.replaceAll("[\\s\\u00a0\\u202f]+", " ").trim());
+        return match.matches() ? withAmount("expense", match.group(1).replace(",", "")) : null;
+    }
 
     static Draft parseNu(String title, String message) {
         Matcher match = NU_RECEIVED.matcher(title);
@@ -45,10 +66,12 @@ final class BankAlertParser {
 
     private static Draft withAmount(String direction, String value) {
         String[] parts = value.replace(".", "").split(",");
-        if (parts.length == 2 && !parts[1].equals("00")) return null;
         try {
             long amount = Long.parseLong(parts[0]);
-            return amount > 0 && amount <= 9_007_199_254_740_991L ? new Draft(direction, amount) : null;
+            int cents = parts.length == 2 ? Integer.parseInt(parts[1]) : 0;
+            if ((amount == 0 && cents == 0) || amount > 90_071_992_547_408L) return null;
+            if (cents == 0) return new Draft(direction, amount);
+            return new Draft(direction, amount + cents / 100.0);
         } catch (NumberFormatException invalid) {
             return null;
         }

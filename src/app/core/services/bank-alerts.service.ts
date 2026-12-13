@@ -1,5 +1,6 @@
-import { Injectable, signal } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { FinanceStore } from '../store/finance.store';
 
 export interface BankDraft {
   id: string;
@@ -38,16 +39,19 @@ export function suggestNequiToNu(drafts: BankDraft[]): Map<string, BankDraft> {
 }
 
 const plugin = registerPlugin<{
-  status(): Promise<{ enabled: boolean; drafts: BankDraft[]; daviviendaLoginAt: number }>;
+  status(): Promise<{ enabled: boolean; incomeNotifications?: boolean; drafts: BankDraft[]; daviviendaLoginAt: number }>;
+  enableIncomeNotifications(): Promise<void>;
   openSettings(): Promise<void>;
   dismiss(options: { id: string }): Promise<void>;
-  addListener(event: 'changed', listener: () => void): Promise<unknown>;
+  addListener(event: 'changed' | 'ledgerChanged', listener: () => void): Promise<unknown>;
 }>('BankAlerts');
 
 @Injectable({ providedIn: 'root' })
 export class BankAlertsService {
+  private readonly finance = inject(FinanceStore);
   readonly supported = Capacitor.getPlatform() === 'android';
   readonly enabled = signal(false);
+  readonly incomeNotifications = signal(false);
   readonly drafts = signal<BankDraft[]>([]);
   readonly daviviendaLoginAt = signal(0);
   readonly error = signal('');
@@ -58,15 +62,23 @@ export class BankAlertsService {
     void plugin.addListener('changed', () => void this.refresh()).catch(() => {
       this.error.set('No se pudieron actualizar los avisos automáticamente.');
     });
+    void plugin.addListener('ledgerChanged', () => {
+      void this.finance.refreshMovements().catch(() => {
+        this.error.set('No se pudo actualizar el historial.');
+      });
+    }).catch(() => {
+      this.error.set('No se pudieron conectar los movimientos automáticos.');
+    });
   }
 
   async refresh(): Promise<void> {
     if (!this.supported) return;
     const version = ++this.refreshVersion;
     try {
-      const { enabled, drafts, daviviendaLoginAt } = await plugin.status();
+      const { enabled, incomeNotifications, drafts, daviviendaLoginAt } = await plugin.status();
       if (version !== this.refreshVersion) return;
       this.enabled.set(enabled);
+      this.incomeNotifications.set(incomeNotifications === true);
       this.daviviendaLoginAt.set(daviviendaLoginAt);
       this.drafts.set(drafts.sort((left, right) => right.postedAt - left.postedAt));
       this.error.set('');
@@ -80,6 +92,15 @@ export class BankAlertsService {
       await plugin.openSettings();
     } catch {
       this.error.set('No se pudo abrir el acceso a notificaciones.');
+    }
+  }
+
+  async enableIncomeNotifications(): Promise<void> {
+    try {
+      await plugin.enableIncomeNotifications();
+      await this.refresh();
+    } catch {
+      this.error.set('No se pudieron activar las notificaciones de ingresos.');
     }
   }
 

@@ -100,6 +100,14 @@ label,
 }
 
 .account-identity { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.account-balance {
+  min-height: 44px;
+  background: transparent;
+  color: var(--ion-color-primary);
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 .accounts-panel > .account-card:last-child { border-bottom: 0; }
 
 h2 {

@@ -1,3 +1,4 @@
+import { isCopAmount } from '../models/currency';
 import { inject, Injectable } from '@angular/core';
 
 import { DatabaseService } from '../database/database.service';
@@ -25,8 +26,8 @@ export class BudgetService {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(budget.month)) {
       throw new Error('Selecciona un mes válido.');
     }
-    if (!Number.isSafeInteger(budget.amount) || budget.amount <= 0) {
-      throw new Error('Ingresa un límite en pesos enteros mayor que cero.');
+    if (!isCopAmount(budget.amount) || budget.amount <= 0) {
+      throw new Error('Ingresa un límite en COP mayor que cero.');
     }
 
     const db = await this.database.getConnection();

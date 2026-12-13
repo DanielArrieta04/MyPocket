@@ -15,11 +15,11 @@
       </div>
       <div class="ios-form-row">
         <label for="goal-target">Objetivo (COP)</label>
-        <input id="goal-target" name="target" [(ngModel)]="target" type="number" min="1" step="1" required />
+        <input id="goal-target" name="target" [(ngModel)]="target" type="number" min="0.01" step="0.01" required />
       </div>
       <div class="ios-form-row">
         <label for="goal-saved">Ahorro acumulado (COP)</label>
-        <input id="goal-saved" name="saved" [(ngModel)]="saved" type="number" min="0" step="1" required />
+        <input id="goal-saved" name="saved" [(ngModel)]="saved" type="number" min="0" step="0.01" required />
       </div>
     </div>
     <div>
