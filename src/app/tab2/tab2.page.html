@@ -41,12 +41,12 @@
       </div>
     </dl>
 
-    @let movement = comparison();
     <details class="summary-section pocket-panel">
-      <summary>
+      <summary #previousMonthToggle>
         <strong>Comparar con el mes anterior</strong>
-        <small>{{ movement.previousLabel }}</small>
+        <small>{{ previousMonthLabel() }}</small>
       </summary>
+      @defer (on interaction(previousMonthToggle)) { @let movement = comparison();
       <div class="section-body">
         @if (movement.available) { @if (movement.expenseDifference < 0) {
         <p>Gastaste <strong>{{ currency.format(-movement.expenseDifference) }} menos</strong>.</p>
@@ -70,10 +70,11 @@
         <p>Aún no hay ingresos ni gastos registrados en {{ movement.previousLabel }}.</p>
         }
       </div>
+      }
     </details>
 
     <details class="summary-section pocket-panel">
-      <summary>
+      <summary #budgetToggle>
         <strong>Presupuestos</strong>
         <small>
           @if (exceededBudgets().length === 1) { 1 presupuesto excedido } @else if (exceededBudgets().length > 1) { {{
@@ -81,6 +82,7 @@
           queda } @else { Fija un límite por categoría }
         </small>
       </summary>
+      @defer (on interaction(budgetToggle)) {
       <div class="section-body">
         <form class="budget-form" #budgetForm="ngForm" (ngSubmit)="saveBudget()">
           <div class="ios-form-group">
@@ -147,13 +149,15 @@
         <p>Este mes todavía no tiene presupuestos.</p>
         }
       </div>
+      }
     </details>
 
     <details class="summary-section pocket-panel">
-      <summary>
+      <summary #chartsToggle>
         <strong>En qué gastaste</strong>
         <small>Por categoría y por semana</small>
       </summary>
+      @defer (on interaction(chartsToggle)) {
       <div class="section-body">
         @if (totals.expenses > 0) {
         <div class="charts">
@@ -199,6 +203,7 @@
         <p>No hay gastos registrados en este mes.</p>
         }
       </div>
+      }
     </details>
 
     <a class="summary-link pocket-panel" routerLink="/tabs/goals">

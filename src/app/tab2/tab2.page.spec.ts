@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import type { Transaction } from '../core/models/transaction.model';
@@ -20,6 +20,7 @@ describe('Tab2Page', () => {
     transactions.set([]);
     savedBudgets = [];
     TestBed.configureTestingModule({
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [
         provideRouter([]),
         {
@@ -88,7 +89,7 @@ describe('Tab2Page', () => {
     expect(component.budgetProgress()).toMatchObject([{ amount: 150, remaining: 30 }]);
   });
 
-  it('groups reactive expenses for the selected local month and excludes transfers', () => {
+  it('groups reactive expenses for the selected local month and excludes transfers', async () => {
     const movement = (
       id: string,
       type: Transaction['type'],
@@ -135,6 +136,9 @@ describe('Tab2Page', () => {
     });
     expect(component.categoryChart().segments[0].share).toBeCloseTo(40 / 55);
     fixture.detectChanges();
+    for (const block of await fixture.getDeferBlocks()) {
+      await block.render(DeferBlockState.Complete);
+    }
     const view = fixture.nativeElement as HTMLElement;
     expect(view.querySelectorAll('.bar')).toHaveLength(5);
     expect(view.querySelector('.categories')?.textContent).toContain('Transporte');

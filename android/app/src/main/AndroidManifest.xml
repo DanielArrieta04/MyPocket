@@ -77,6 +77,11 @@
         </service>
 
         <receiver android:name=".AutomaticPurchase" android:exported="false" />
+        <receiver android:name=".BankAlertUpdateReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

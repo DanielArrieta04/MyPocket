@@ -9,6 +9,7 @@
       <ion-icon aria-hidden="true" name="list-outline"></ion-icon>
       <ion-label>Historial</ion-label>
     </ion-tab-button>
+    <span class="quick-slot" aria-hidden="true"></span>
     <ion-tab-button tab="tab2" href="/tabs/tab2">
       <ion-icon aria-hidden="true" name="bar-chart-outline"></ion-icon>
       <ion-label>Resumen</ion-label>
@@ -21,7 +22,38 @@
   </ion-tab-bar>
 </ion-tabs>
 
-@if (feedback.notice(); as notice) {
+@if (!quickMovement.floating()) {
+<div
+  class="quick-menu"
+  tabindex="-1"
+  [class.expanded]="menuOpen()"
+  (keydown.escape)="menuOpen.set(false); quickToggle.focus()"
+>
+  <button
+    #quickToggle
+    type="button"
+    class="quick-toggle"
+    [attr.aria-label]="menuOpen() ? 'Cerrar acciones rápidas' : 'Abrir acciones rápidas'"
+    [attr.aria-expanded]="menuOpen()"
+    aria-controls="quick-actions"
+    (click)="quickError.set(''); menuOpen.set(!menuOpen())"
+  >
+    <ion-icon [icon]="addIcon" aria-hidden="true"></ion-icon>
+  </button>
+  <div id="quick-actions" [inert]="!menuOpen()">
+    @for (action of quickActions; track action.id) {
+    <div class="quick-position" [attr.data-action]="action.id">
+      <button type="button" class="quick-action" (click)="quickToggle.focus(); runAction(action.id)">
+        <ion-icon [icon]="action.icon" aria-hidden="true"></ion-icon>
+        <span>{{ action.label }}</span>
+      </button>
+    </div>
+    }
+  </div>
+</div>
+@if (quickError()) {
+<p class="quick-error" role="alert">{{ quickError() }}</p>
+} } @if (feedback.notice(); as notice) {
 <aside class="movement-feedback" (pointerenter)="feedback.pause()" (pointerleave)="feedback.resume()">
   <ion-icon [icon]="confirmationIcon" aria-hidden="true"></ion-icon>
   <div class="feedback-message" role="status">

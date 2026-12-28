@@ -1,12 +1,11 @@
 package com.mypocket.app;
 
 import android.Manifest;
+import org.json.JSONArray;
 import android.content.Intent;
-import android.content.ComponentName;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.provider.Settings;
-import android.service.notification.NotificationListenerService;
 import androidx.core.app.NotificationManagerCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -26,7 +25,8 @@ public class BankAlertsPlugin extends Plugin {
         if (AutomaticPurchase.LEDGER_CHANGE.equals(key)) {
             notifyListeners("ledgerChanged", new JSObject());
         }
-        if (key != null && (key.startsWith("draft:") || key.equals(BankAlertListener.DAVIVIENDA_LOGIN))) {
+        if (key != null && (key.startsWith("draft:") || key.equals(BankAlertListener.DAVIVIENDA_LOGIN) ||
+            key.equals(BankAlertListener.STATE) || key.equals(BankAlertListener.UNKNOWN))) {
             notifyListeners("changed", new JSObject());
         }
     };
@@ -34,13 +34,12 @@ public class BankAlertsPlugin extends Plugin {
     @Override
     public void load() {
         BankAlertListener.prefs(getContext()).registerOnSharedPreferenceChangeListener(changes);
+        BankAlertListener.diagnostics(getContext()).registerOnSharedPreferenceChangeListener(changes);
     }
 
     @Override
     protected void handleOnResume() {
-        if (listenerEnabled() && !BankAlertListener.connected) {
-            NotificationListenerService.requestRebind(new ComponentName(getContext(), BankAlertListener.class));
-        }
+        BankAlertListener.reconnectIfNeeded(getContext());
         notifyListeners("changed", new JSObject());
         if (BankAlertListener.prefs(getContext()).contains(AutomaticPurchase.LEDGER_CHANGE)) {
             notifyListeners("ledgerChanged", new JSObject(), true);
@@ -50,12 +49,12 @@ public class BankAlertsPlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         BankAlertListener.prefs(getContext()).unregisterOnSharedPreferenceChangeListener(changes);
+        BankAlertListener.diagnostics(getContext()).unregisterOnSharedPreferenceChangeListener(changes);
     }
 
     @PluginMethod
     public void status(PluginCall call) {
-        JSObject result = new JSObject();
-        result.put("enabled", listenerEnabled());
+        JSObject result = listenerStatus();
         result.put("incomeNotifications", NotificationManagerCompat.from(getContext()).areNotificationsEnabled());
         result.put("daviviendaLoginAt", BankAlertListener.prefs(getContext()).getLong(BankAlertListener.DAVIVIENDA_LOGIN, 0));
         try {
@@ -66,8 +65,38 @@ public class BankAlertsPlugin extends Plugin {
         }
     }
 
-    private boolean listenerEnabled() {
-        return NotificationManagerCompat.getEnabledListenerPackages(getContext()).contains(getContext().getPackageName());
+    @PluginMethod
+    public void getListenerStatus(PluginCall call) {
+        call.resolve(listenerStatus());
+    }
+
+    private JSObject listenerStatus() {
+        boolean enabled = BankAlertListener.hasAccess(getContext());
+        boolean connected = enabled && BankAlertListener.connected;
+        JSObject result = new JSObject();
+        result.put("enabled", enabled);
+        result.put("connected", connected);
+        result.put("state", !enabled ? "permission-required" : connected ? "active" : "disconnected");
+        return result;
+    }
+
+    @PluginMethod
+    public void getUnrecognized(PluginCall call) {
+        try {
+            var store = BankAlertListener.diagnostics(getContext());
+            JSObject result = new JSObject();
+            result.put("items", new JSONArray(store.getString(BankAlertListener.UNKNOWN, "[]")));
+            call.resolve(result);
+        } catch (JSONException error) {
+            call.reject("No se pudo leer el diagnóstico.");
+        }
+    }
+
+    @PluginMethod
+    public void clearUnrecognized(PluginCall call) {
+        BankAlertListener.diagnostics(getContext()).edit()
+            .remove(BankAlertListener.UNKNOWN).apply();
+        call.resolve();
     }
 
     @PluginMethod

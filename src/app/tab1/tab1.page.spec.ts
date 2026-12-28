@@ -3,8 +3,10 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import type { Account } from '../core/models/account.model';
 import type { Transaction } from '../core/models/transaction.model';
 import { BudgetService } from '../core/services/budget.service';
+import { SharedReceiptService } from '../core/services/shared-receipt.service';
 import { FinanceStore } from '../core/store/finance.store';
 
 import { Tab1Page } from './tab1.page';
@@ -12,17 +14,22 @@ import { Tab1Page } from './tab1.page';
 describe('Tab1Page', () => {
   let component: Tab1Page;
   let fixture: ComponentFixture<Tab1Page>;
+  const accounts = signal<Account[]>([]);
+  const receipt = signal<{ text: string; pdf: boolean } | null>(null);
   const transactions = signal<Transaction[]>([]);
 
   beforeEach(async () => {
     transactions.set([]);
+    accounts.set([]);
+    receipt.set(null);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         {
           provide: FinanceStore,
           useValue: {
-            accounts: signal([]),
+            accounts,
+            balanceFor: () => 0,
             categories: signal([]),
             categoryNames: signal(new Map()),
             loading: signal(false),
@@ -32,6 +39,10 @@ describe('Tab1Page', () => {
             transactions,
             load: async () => {},
           },
+        },
+        {
+          provide: SharedReceiptService,
+          useValue: { receipt, clear: () => receipt.set(null) },
         },
         {
           provide: BudgetService,
@@ -46,6 +57,17 @@ describe('Tab1Page', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('passes the parsed amount to the movement model and preserves the OCR text', () => {
+    accounts.set([{ id: 'nequi', name: 'Nequi', type: 'wallet', openingBalance: 0, createdAt: '' }]);
+    const text = 'Pago realizado\nValor de venta\n$ 45 . 000 , 75\nFecha\n30/11/2026';
+    receipt.set({ text, pdf: false });
+    fixture.detectChanges();
+    expect(component.dialog()).toBe('movement');
+    expect(component.movementAmount).toBe(45000.75);
+    expect(component.receiptOcrText).toBe(text);
+    expect(receipt()).toBeNull();
   });
 
   it('projects the budget after editing an expense without counting it twice', async () => {

@@ -44,13 +44,31 @@ export function suggestNequiToNu(drafts: BankDraft[]): Map<string, BankDraft> {
   return suggestions;
 }
 
+interface ListenerStatus {
+  enabled: boolean;
+  connected: boolean;
+  state: 'active' | 'permission-required' | 'disconnected';
+}
+
+interface UnrecognizedAlert {
+  id: string;
+  bank: string;
+  title: string;
+  body: string;
+  postedAt: number;
+}
+
 const plugin = registerPlugin<{
-  status(): Promise<{
-    enabled: boolean;
-    incomeNotifications?: boolean;
-    drafts: BankDraft[];
-    daviviendaLoginAt: number;
-  }>;
+  getListenerStatus(): Promise<ListenerStatus>;
+  getUnrecognized(): Promise<{ items: UnrecognizedAlert[] }>;
+  clearUnrecognized(): Promise<void>;
+  status(): Promise<
+    ListenerStatus & {
+      incomeNotifications?: boolean;
+      drafts: BankDraft[];
+      daviviendaLoginAt: number;
+    }
+  >;
   enableIncomeNotifications(): Promise<void>;
   openSettings(): Promise<void>;
   dismiss(options: { id: string }): Promise<void>;
@@ -62,6 +80,8 @@ export class BankAlertsService {
   private readonly finance = inject(FinanceStore);
   readonly supported = Capacitor.getPlatform() === 'android';
   readonly enabled = signal(false);
+  readonly listenerStatus = signal<ListenerStatus | null>(null);
+  readonly unrecognized = signal<UnrecognizedAlert[]>([]);
   readonly incomeNotifications = signal(false);
   readonly drafts = signal<BankDraft[]>([]);
   readonly daviviendaLoginAt = signal(0);
@@ -90,15 +110,34 @@ export class BankAlertsService {
     if (!this.supported) return;
     const version = ++this.refreshVersion;
     try {
-      const { enabled, incomeNotifications, drafts, daviviendaLoginAt } = await plugin.status();
+      const { enabled, connected, state, incomeNotifications, drafts, daviviendaLoginAt } = await plugin.status();
       if (version !== this.refreshVersion) return;
       this.enabled.set(enabled);
+      this.listenerStatus.set({ enabled, connected, state });
       this.incomeNotifications.set(incomeNotifications === true);
       this.daviviendaLoginAt.set(daviviendaLoginAt);
       this.drafts.set(drafts.sort((left, right) => right.postedAt - left.postedAt));
       this.error.set('');
     } catch {
       if (version === this.refreshVersion) this.error.set('No se pudieron cargar los avisos.');
+    }
+  }
+
+  async loadUnrecognized(): Promise<void> {
+    try {
+      const { items } = await plugin.getUnrecognized();
+      this.unrecognized.set(items);
+    } catch {
+      this.error.set('No se pudo leer el diagnóstico de avisos.');
+    }
+  }
+
+  async clearUnrecognized(): Promise<void> {
+    try {
+      await plugin.clearUnrecognized();
+      this.unrecognized.set([]);
+    } catch {
+      this.error.set('No se pudo borrar el diagnóstico de avisos.');
     }
   }
 

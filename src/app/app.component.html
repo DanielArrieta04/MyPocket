@@ -1,3 +1,9 @@
 <ion-app>
   <ion-router-outlet></ion-router-outlet>
+  @if (splash() && !quickMovement.floating()) {
+    <div class="launch" #launch aria-hidden="true">
+      <div class="launch-background"></div>
+      <ion-icon [icon]="brandIcon"></ion-icon>
+    </div>
+  }
 </ion-app>

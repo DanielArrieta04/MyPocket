@@ -68,3 +68,91 @@ test('keeps centavos and a transfer after exporting and restoring the ledger', a
   await expect(total).toContainText('1.000,75');
   await expect(page.getByText('Transferencia de prueba', { exact: true })).toHaveCount(1);
 });
+
+test('loads history in batches while searching across the full ledger', async ({ page }) => {
+  await page.goto('/tabs/backup');
+  const date = '2026-12-01';
+  const restored = {
+    format: 'mypocket-backup',
+    version: 4,
+    tables: {
+      accounts: [['cash', 'Efectivo', 'cash', 1000, date]],
+      categories: [],
+      archived_categories: [],
+      transactions: Array.from({ length: 35 }, (_, index) => [
+        `expense-${index}`,
+        'cash',
+        null,
+        'expense',
+        1,
+        date,
+        index === 0 ? 'Compra especial antigua' : `Compra ${index}`,
+        'manual',
+        null,
+        null,
+        `${date}T12:${String(index).padStart(2, '0')}:00Z`,
+      ]),
+      monthly_budgets: [],
+      recurring_movements: [],
+      recurring_confirmations: [],
+      paused_recurring_movements: [],
+      savings_goals: [],
+      expense_favorites: [],
+    },
+  };
+
+  await page.getByLabel('Archivo de copia de seguridad').setInputFiles({
+    name: 'historial.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(restored)),
+  });
+  page.once('dialog', (dialog) => dialog.accept());
+  await Promise.all([
+    page.waitForEvent('load'),
+    page.getByRole('button', { name: 'Restaurar copia', exact: true }).click(),
+  ]);
+  await page.getByRole('tab', { name: 'Historial' }).click();
+
+  const rows = page.locator('app-tab1:not(.ion-page-hidden) .history-row');
+  const more = page.getByRole('button', { name: 'Ver más movimientos' });
+  await expect(rows).toHaveCount(16);
+  await expect(page.locator('#history-from')).toHaveCount(0);
+  await page.getByText('Filtros', { exact: true }).click();
+  await page.locator('#history-from').getByRole('button', { name: 'Elegir fecha' }).click();
+  const datePicker = page.locator('ion-modal.ios-datetime-modal.show-modal');
+  await datePicker.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await expect(datePicker).toBeHidden();
+  await page.getByText('Filtros', { exact: true }).click();
+  await more.click();
+  await expect(rows).toHaveCount(32);
+  await expect(page.getByText('Compra especial antigua')).toBeHidden();
+
+  await page.getByRole('searchbox', { name: 'Buscar por descripción' }).fill('especial');
+  await expect(rows).toHaveCount(1);
+  await expect(page.getByText('Compra especial antigua')).toBeVisible();
+  await expect(more).toBeHidden();
+
+  await page.getByRole('tab', { name: 'Resumen' }).click();
+  const chart = page.getByRole('heading', { name: '¿A dónde va tu dinero?' });
+  await expect(chart).toHaveCount(0);
+  await page.getByText('En qué gastaste', { exact: true }).click();
+  await expect(chart).toBeVisible();
+});
+
+test('animates the startup mark and opens the selected quick movement form', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args: Parameters<Element['animate']>) {
+      if (this.matches('.launch ion-icon')) document.documentElement.dataset.launchAnimated = 'true';
+      return animate.apply(this, args);
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-launch-animated', 'true');
+  await createAccount(page, 'Nequi', '1000');
+  await page.getByRole('tab', { name: 'Historial' }).click();
+  await page.getByRole('button', { name: 'Abrir acciones rápidas' }).click();
+  await page.getByRole('button', { name: 'Nuevo Ingreso', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Guardar ingreso', exact: true })).toBeVisible();
+});

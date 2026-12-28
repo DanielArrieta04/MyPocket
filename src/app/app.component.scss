@@ -1,0 +1,24 @@
+.launch {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: var(--ion-color-primary);
+}
+
+.launch-background {
+  position: absolute;
+  inset: 0;
+  background: var(--ion-background-color);
+}
+
+.launch ion-icon {
+  position: relative;
+  font-size: 4rem;
+}
+
+:host-context(.quick-movement-window) .launch {
+  display: none;
+}

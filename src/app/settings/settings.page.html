@@ -62,5 +62,30 @@
         </div>
       </div>
     </section>
+    <section aria-labelledby="diagnostics-title">
+      <h2 id="diagnostics-title">Avisos y diagnóstico</h2>
+      <div class="ios-form-group">
+        <div class="ios-form-row">
+          <ion-toggle
+            mode="ios"
+            justify="space-between"
+            [checked]="diagnostics.showListenerWarnings()"
+            (ionChange)="diagnostics.setShowListenerWarnings($event.detail.checked)"
+          >
+            Avisos del lector bancario
+          </ion-toggle>
+        </div>
+        <div class="ios-form-row">
+          <ion-toggle
+            mode="ios"
+            justify="space-between"
+            [checked]="diagnostics.showDiagnostics()"
+            (ionChange)="diagnostics.setShowDiagnostics($event.detail.checked)"
+          >
+            Opciones de diagnóstico
+          </ion-toggle>
+        </div>
+      </div>
+    </section>
   </div>
 </ion-content>

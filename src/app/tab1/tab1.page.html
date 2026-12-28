@@ -1,7 +1,12 @@
 @if (!quickMovement.floating()) {
 <ion-header>
   <ion-toolbar>
-    <ion-title>{{ historyOnly ? 'Historial' : 'MyPocket' }}</ion-title>
+    <ion-title>
+      <span class="page-brand">
+        @if (!historyOnly) { <ion-icon data-pocket-brand [icon]="brandIcon" aria-hidden="true"></ion-icon> } {{
+        historyOnly ? 'Historial' : 'MyPocket' }}
+      </span>
+    </ion-title>
     @if (!historyOnly && !loading()) {
     <ion-buttons slot="end">
       <ion-button class="add-movement" type="button" aria-label="Nuevo movimiento" (click)="startMovement()">
@@ -16,17 +21,35 @@
 <ion-content>
   @if (!quickMovement.floating()) {
   <div class="page-column">
-    @if (loading()) {
+    @if (loading() && historyOnly) {
     <p role="status">Cargando…</p>
     } @if (error() && !dialog()) {
     <p class="error" role="alert">{{ error() }}</p>
     } @if (!historyOnly) {
     <div class="summary">
       <p>Saldo disponible</p>
+      @if (loading()) {
+      <div class="balance-placeholder" role="status" aria-label="Cargando saldo">
+        <ion-skeleton-text animated aria-hidden="true"></ion-skeleton-text>
+      </div>
+      } @else {
       <h1>{{ formatMoney(totalBalance()) }}</h1>
+      }
       <div class="summary-details">
-        <div><small>Ingresos del mes</small><strong>{{ formatMoney(monthlyTotals().income) }}</strong></div>
-        <div><small>Gastos del mes</small><strong>{{ formatMoney(monthlyTotals().expenses) }}</strong></div>
+        <div>
+          <small>Ingresos del mes</small
+          ><strong
+            >@if (loading()) { <ion-skeleton-text animated aria-hidden="true"></ion-skeleton-text> } @else { {{
+            formatMoney(monthlyTotals().income) }} }</strong
+          >
+        </div>
+        <div>
+          <small>Gastos del mes</small
+          ><strong
+            >@if (loading()) { <ion-skeleton-text animated aria-hidden="true"></ion-skeleton-text> } @else { {{
+            formatMoney(monthlyTotals().expenses) }} }</strong
+          >
+        </div>
       </div>
     </div>
 
@@ -56,7 +79,7 @@
         </button>
       </div>
       } @empty { @if (!loading()) {
-      <p>Aún no tienes cuentas.</p>
+      <p>Agrega tu primera cuenta para empezar a llevar el saldo.</p>
       } }
     </section>
     @if (pendingRecurring() > 0) {
@@ -76,9 +99,34 @@
       >
       @if (sharedReceipt.pickerError()) {
       <p role="alert">{{ sharedReceipt.pickerError() }}</p>
-      } @if (!bankAlerts.enabled()) {
-      <p>Los avisos son opcionales. Puedes compartir comprobantes sin activar el acceso a notificaciones.</p>
-      } @else if (!bankAlerts.incomeNotifications()) {
+      } @if (diagnostics.showListenerWarnings()) { @if (bankAlerts.listenerStatus(); as listener) { @if (listener.state
+      === 'permission-required') {
+      <p role="status">MyPocket necesita acceso a las notificaciones para capturar movimientos.</p>
+      } @else if (listener.state === 'disconnected') {
+      <p role="status">
+        La captura automática está pausada. En Gestionar avisos, desactiva y vuelve a activar el acceso de MyPocket.
+      </p>
+      } } } @if (diagnostics.showDiagnostics()) {
+      <details
+        class="bank-diagnostics"
+        #unrecognizedPanel
+        (toggle)="unrecognizedPanel.open && bankAlerts.loadUnrecognized()"
+      >
+        <summary>Notificaciones no reconocidas</summary>
+        @if (unrecognizedPanel.open) { @for (item of bankAlerts.unrecognized(); track item.id) {
+        <article>
+          <strong>{{ item.bank }} · {{ item.postedAt | date:'dd/MM/yyyy HH:mm' }}</strong>
+          <p>{{ item.title }}</p>
+          <p class="diagnostic-text">{{ item.body }}</p>
+        </article>
+        } @empty {
+        <p>No hay avisos sin reconocer.</p>
+        } @if (bankAlerts.unrecognized().length) {
+        <ion-button fill="clear" size="small" (click)="bankAlerts.clearUnrecognized()">Limpiar diagnóstico</ion-button>
+        } }
+      </details>
+      } @if (bankAlerts.enabled() && !bankAlerts.incomeNotifications()) {
+
       <ion-button type="button" fill="clear" size="small" (click)="bankAlerts.enableIncomeNotifications()">
         Notificar ingresos
       </ion-button>
@@ -167,7 +215,8 @@
         </div>
       </div>
       <details class="filter-panel">
-        <summary>Filtros</summary>
+        <summary #filtersToggle>Filtros</summary>
+        @defer (on interaction(filtersToggle)) {
         <div class="history-filters ios-form-group">
           <div class="ios-form-row">
             <span class="ios-form-label" id="history-account-label">Cuenta</span>
@@ -252,6 +301,7 @@
           <ion-button type="button" fill="clear" (click)="clearFilters()">Limpiar filtros</ion-button>
           }
         </div>
+        }
       </details>
       } @if (invalidDateRange()) {
       <p role="status">La fecha final debe ser igual o posterior a la inicial.</p>
@@ -334,6 +384,10 @@
         </ion-item-sliding>
         }
       </ion-list>
+      } @if (hasMoreHistory()) {
+      <ion-button type="button" fill="clear" expand="block" (click)="showMoreHistory()">
+        Ver más movimientos
+      </ion-button>
       }
     </section>
   </div>
@@ -391,7 +445,16 @@
         <section class="form-section">
           @if (receiptReview) {
           <p role="status">{{ receiptHint }}</p>
-          } @if (receiptReview && !editing && accounts().length > 1 && movementType !== 'transfer') {
+          @if (diagnostics.showDiagnostics() && receiptOcrText !== null) {
+          <details class="receipt-ocr">
+            <summary>Ver texto leído por OCR</summary>
+            @if (receiptOcrText.trim()) {
+            <pre>{{ receiptOcrText }}</pre>
+            } @else {
+            <p>El OCR no encontró texto en este comprobante.</p>
+            }
+          </details>
+          } } @if (receiptReview && !editing && accounts().length > 1 && movementType !== 'transfer') {
           <ion-button type="button" fill="outline" size="small" (click)="useReceiptDestination()"
             >Fue entre mis cuentas</ion-button
           >
@@ -437,7 +500,7 @@
                   type="number"
                   min="0.01"
                   step="0.01"
-                  placeholder="0"
+                  [placeholder]="receiptReview ? 'Por completar' : '0'"
                   inputmode="decimal"
                   [(ngModel)]="movementAmount"
                   required

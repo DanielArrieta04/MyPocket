@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
 final class BankAlertParser {
     private static final String MONEY = "((?:[0-9]{1,3}(?:\\.[0-9]{3})+|[0-9]+)(?:,[0-9]{2})?)";
     private static final Pattern DIRECT = Pattern.compile("^.+? te envió \\$?\\s*" + MONEY + ",\\s*¡lo mejor!$", Pattern.CASE_INSENSITIVE);
-    private static final Pattern BREB = Pattern.compile("^Te enviaron \\$\\s*" + MONEY + "\\.\\s+Entra a tu app y revisa tu saldo\\.?$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern BREB = Pattern.compile("^Te enviaron \\$\\s*" + MONEY + "(?:\\.\\s+Entra a tu app y revisa tu saldo)?\\.?$", Pattern.CASE_INSENSITIVE);
     private static final Pattern SENT = Pattern.compile("^Te contamos que el envío de plata por \\$\\s*" + MONEY + " fue exitoso\\..*$", Pattern.CASE_INSENSITIVE);
 
     private static final Pattern NEQUI_SENT_TITLE = Pattern.compile("^Tu plata llegó con éxito(?:\\s+💜)?$", Pattern.CASE_INSENSITIVE);
@@ -37,12 +37,14 @@ final class BankAlertParser {
     }
 
     static Draft parseNu(String title, String message) {
+        title = normalize(title);
         Matcher match = NU_RECEIVED.matcher(title);
-        if (!match.matches() || !message.trim().startsWith("Te llegó dinero de ")) return null;
+        if (!match.matches() || !normalize(message).regionMatches(true, 0, "Te llegó dinero de ", 0, "Te llegó dinero de ".length())) return null;
         return withAmount("income", match.group(1));
     }
 
     static Draft parse(String title, String message) {
+        title = normalize(title);
         String body = message.replaceAll("[\\s\\u00a0\\u202f]+", " ").trim();
         if (NEQUI_SENT_TITLE.matcher(title).matches() && NEQUI_SENT_BODY.matcher(body).matches()) {
             return new Draft("expense", null);
@@ -51,7 +53,7 @@ final class BankAlertParser {
         String direction = "income";
         if (title.equalsIgnoreCase("Envío")) {
             pattern = DIRECT;
-        } else if (title.equalsIgnoreCase("Te enviaron plata por Bre-B")) {
+        } else if (isBrebReceipt(title)) {
             pattern = BREB;
         } else if (title.equalsIgnoreCase("Envío de plata exitoso")) {
             pattern = SENT;
@@ -62,6 +64,15 @@ final class BankAlertParser {
         Matcher match = pattern.matcher(body);
         if (!match.matches()) return null;
         return withAmount(direction, match.group(1));
+    }
+
+    static boolean isBrebReceipt(String title) {
+        return normalize(title).replace('–', '-').replace('‑', '-')
+            .replace("Bre B", "Bre-B").equalsIgnoreCase("Te enviaron plata por Bre-B");
+    }
+
+    private static String normalize(String text) {
+        return text.replaceAll("[\\s\\u00a0\\u202f]+", " ").trim();
     }
 
     private static Draft withAmount(String direction, String value) {

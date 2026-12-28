@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, viewChild } from '@angular/core';
 import { IonDatetime, IonDatetimeButton, IonModal } from '@ionic/angular';
 
 type Presentation = 'month-year' | 'date' | 'time' | 'date-time';
@@ -12,6 +12,7 @@ let nextPickerId = 0;
 })
 export class IosDatetimeFieldComponent {
   readonly pickerId = 'pocket-datetime-' + ++nextPickerId;
+  readonly picker = viewChild(IonDatetime);
   readonly presentation = input.required<Presentation>();
   readonly label = input.required<string>();
   readonly value = input('');

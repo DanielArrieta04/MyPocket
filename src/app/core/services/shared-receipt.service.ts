@@ -32,17 +32,20 @@ const months = [
 ];
 
 const totalLabel =
-  /^(?:total(?:\s+(?:pagado|del pago|enviado|recibido|a pagar))?|valor total|monto total)\b\s*[:?]?\s*/i;
+  /^(?:total(?:\s+(?:pagado|del pago|enviado|recibido|a pagar|de la transferencia|de la transaccion))?|valor total|monto total)\b\s*[:?]?\s*/i;
 const saleLabel = /^valor\s+de\s+(?:la\s+)?venta\b\s*[:?]?\s*/i;
 const amountLabel =
-  /^(?:usted envio|cuanto(?:\s+(?:pagaste|enviaste|recibiste))?|(?:monto|valor)(?:\s+(?:pagado|enviado|recibido|de la transferencia|del movimiento|del pago))?)\b\s*[:?]?\s*/i;
-const amountField = /^(?:COP\s*)?[$S§]?\s*(\d+(?:(?:\s*[.,]\s*|\s+(?=\d{3}\b))\d+)*)(?:\s*COP)?$/i;
+  /^(?:usted (?:envio|transfirio|pago)|cuanto(?:\s+(?:pagaste|enviaste|recibiste|transferiste))?|(?:monto|valor|importe)(?:\s+(?:pagado|enviado|recibido|transferido|de la (?:transferencia|transaccion|compra)|del movimiento|del pago))?|pagaste|transferiste|enviaste|recibiste)\b\s*[:?]?\s*/i;
+const amountField = /^(?:COP\b\s*)?[$S§]?\s*([\d.,\s]+)(?:\s*COP)?$/i;
+const currencyPrefix = /^(?:COP\b|\$)/i;
+const currencyOnly = /^(?:COP\s*)?[$S§]$|^COP$/i;
 
 function readAmount(text: string): { amount: number; fractional: boolean } | null {
   const token = amountField
     .exec(text)?.[1]
-    .replace(/(\d)\s+(?=\d{3}\b)/g, '$1.')
-    .replace(/\s/g, '');
+    .trim()
+    .replace(/\s*([.,])\s*/g, '$1')
+    .replace(/(\d)\s+(?=\d{3}\b)/g, '$1.');
   if (!token) return null;
   const colombian = /^(\d+|\d{1,3}(?:\.\d{3})+)(?:,(\d{2}))?$/.exec(token);
   const english = /^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{2}))?$/.exec(token);
@@ -54,30 +57,35 @@ function readAmount(text: string): { amount: number; fractional: boolean } | nul
   return isCopAmount(amount) && amount > 0 ? { amount, fractional: Number(match[2] ?? 0) > 0 } : null;
 }
 
+const otherReceiptField =
+  /^(?:fecha|referencia|llave|banco|numero|saldo|propina|subtotal|comision|impuesto|cuenta|costo|hora|gmf|para|de|valor|monto|total|cuanto)\b/i;
+
 function receiptAmount(lines: string[]): ReturnType<typeof readAmount> {
   for (const label of [totalLabel, saleLabel, amountLabel]) {
     const matches = lines.some((line) => label.test(line));
     if (label === saleLabel && matches && lines.some((line) => /^propina\b/i.test(line))) return null;
     const candidates = lines.flatMap((line, index) => {
       if (!label.test(line)) return [];
-      const tail = line.replace(label, '');
+      let tail = line.replace(label, '');
+      if (/^(?:pagaste|transferiste|enviaste|recibiste)\b/i.test(line)) {
+        tail = tail.replace(/\s+(?:en|a|de|desde|para)\s+(?=\D).*$/i, '');
+      }
       const following = lines[index + 1] ?? '';
       const afterFollowing = lines[index + 2] ?? '';
       // The receipt background can be recognized as a stray line between label and value.
       const strayLine =
-        following &&
-        !/[\d$]/.test(following) &&
-        !/^(?:fecha|referencia|llave|banco|numero|saldo|propina|subtotal|comision|impuesto|para|de|valor|monto|total|cuanto)\b/i.test(
-          following,
-        );
-      const separated = !tail && strayLine && /^(?:COP\s*)?\$\s*\d/i.test(afterFollowing);
+        following && !/[\d$]/.test(following) && !currencyOnly.test(following) && !otherReceiptField.test(following);
+      const separated = !tail && strayLine && currencyPrefix.test(afterFollowing);
       const firstIndex = tail ? index : index + (separated ? 2 : 1);
       let field = tail || lines[firstIndex] || '';
       let next = firstIndex + 1;
-      if (/^(?:COP\s*)?[$S§]?$/i.test(field) && field) {
+      if (currencyOnly.test(field)) {
         field += ' ' + (lines[next++] || '');
       }
-      if (/^[.,]\s*\d{2}$/.test(lines[next] ?? '')) field += lines[next];
+      const continuation = lines[next] ?? '';
+      if (/^[.,]\s*\d{2}$/.test(continuation) || (/[.,]$/.test(field) && /^\d{2}$/.test(continuation))) {
+        field += continuation;
+      }
       const value = readAmount(field);
       return value ? [value] : [];
     });
@@ -89,8 +97,11 @@ function receiptAmount(lines: string[]): ReturnType<typeof readAmount> {
     }
     if (matches) return null;
   }
-  const currencyLines = lines.filter((line) => /^(?:COP\s*)?\$/.test(line));
-  return currencyLines.length === 1 ? readAmount(currencyLines[0]) : null;
+  const positions = lines.flatMap((line, index) => (currencyPrefix.test(line) ? [index] : []));
+  const [index] = positions;
+  if (positions.length !== 1 || otherReceiptField.test(lines[index - 1] ?? '')) return null;
+  const field = lines[index];
+  return readAmount(currencyOnly.test(field) ? field + ' ' + (lines[index + 1] ?? '') : field);
 }
 
 function calendarDate(year: number, month: number, day: number): string {
@@ -109,9 +120,14 @@ export function parseReceipt(text: string): {
   description: string;
   type: 'income' | 'expense';
 } {
-  const clean = text.normalize('NFD').replace(/\p{Diacritic}|[¿¡]/gu, '');
+  // ML Kit can interleave the QR caption with the transaction fields.
+  const receiptText = text.replace(
+    /^[¡!]?\s*Escanea\s+este\s+QR\s+con\s+Nequi\s+para\s+verificar\s+tu\s+env[ií]o\s+al\s+instante[.!]?[^\S\r\n]*$/gim,
+    '',
+  );
+  const clean = receiptText.normalize('NFD').replace(/\p{Diacritic}|[¿¡]/gu, '');
   const lines = clean
-    .replace(/^(valor(?:[^\S\r\n]+de)?)\s*\r?\n\s*((?:de\s+)?(?:la\s+)?venta\b)/gim, '$1 $2')
+    .replace(/^valor\s+de\s+(?:la\s+)?venta\b/gim, 'Valor de venta')
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean);
@@ -144,9 +160,13 @@ export function parseReceipt(text: string): {
         ':' +
         (clock[3] ?? '00')
       : '';
+  const recipientText = receiptText.replace(
+    /^(de|para)[^\S\r\n]*\r?\nDetalle del movimiento[^\S\r\n]*\r?\nEnv[ií]o (?:recibido|realizado)[^\S\r\n]*\r?\n/gim,
+    '$1\n',
+  );
   const recipient =
     destination?.[2] ??
-    text.match(
+    recipientText.match(
       /^(?:¿)?(?:a d[oó]nde lleg[oó] la plata|a qui[eé]n le enviaste|comercio|destinatario|beneficiario|remitente|(?:de|para)[^\S\r\n]*(?=[:\r\n]))\s*[?:]?[^\S\r\n]*(?:\r?\n)?([^\r\n]+)/im,
     )?.[1];
   const description = recipient?.trim().slice(0, 150) ?? '';

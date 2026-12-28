@@ -20,7 +20,7 @@ export class QuickMovementService {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly finance = inject(FinanceStore);
-  private readonly requested = signal<{ draftId?: string } | null>(null);
+  private readonly requested = signal<{ draftId?: string; type?: 'expense' | 'income' } | null>(null);
   private readonly floatingWindow = signal(false);
   readonly pending = this.requested.asReadonly();
   readonly floating = this.floatingWindow.asReadonly();
@@ -47,6 +47,11 @@ export class QuickMovementService {
         });
       })
       .catch((error) => console.warn('MyPocket: no se pudo conectar la actualización del historial.', error));
+  }
+
+  async start(type: 'expense' | 'income'): Promise<void> {
+    await this.router.navigateByUrl('/tabs/tab1');
+    this.requested.set({ type });
   }
 
   consume(): void {

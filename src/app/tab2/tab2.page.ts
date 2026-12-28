@@ -32,6 +32,7 @@ export class Tab2Page {
   private readonly finance = inject(FinanceStore);
   private readonly budgetService = inject(BudgetService);
   private readonly budgets = signal<MonthlyBudget[]>([]);
+  private budgetsLoaded = false;
   readonly currency = copCurrency;
 
   readonly month = signal(localMonth(new Date()));
@@ -59,10 +60,15 @@ export class Tab2Page {
   readonly summary = computed(() => this.summarize(this.month()));
   private readonly monthLabel = new Intl.DateTimeFormat('es-CO', { month: 'long', year: 'numeric' });
 
-  readonly comparison = computed(() => {
+  private readonly previousMonthDate = computed(() => {
     const date = new Date(this.month() + '-01T12:00:00');
     date.setMonth(date.getMonth() - 1);
-    const previous = this.summarize(localMonth(date));
+    return date;
+  });
+  readonly previousMonthLabel = computed(() => this.monthLabel.format(this.previousMonthDate()));
+
+  readonly comparison = computed(() => {
+    const previous = this.summarize(localMonth(this.previousMonthDate()));
     const current = this.summary();
     const before = new Map(previous.categories.map((category) => [category.id, category]));
     const now = new Map(current.categories.map((category) => [category.id, category]));
@@ -84,7 +90,7 @@ export class Tab2Page {
       .sort((a, b) => Math.abs(b.difference) - Math.abs(a.difference));
 
     return {
-      previousLabel: this.monthLabel.format(date),
+      previousLabel: this.previousMonthLabel(),
       available: previous.income > 0 || previous.expenses > 0,
       expenseDifference: (pesosToCents(current.expenses) - pesosToCents(previous.expenses)) / 100,
       categories,
@@ -184,11 +190,13 @@ export class Tab2Page {
   readonly exceededBudgets = computed(() => this.budgetProgress().filter((budget) => budget.remaining < 0));
 
   async ionViewWillEnter(): Promise<void> {
+    if (this.budgetsLoaded || this.loadingBudgets()) return;
     this.error.set('');
     this.loadingBudgets.set(true);
     try {
       const [, budgets] = await Promise.all([this.finance.load(), this.budgetService.getAll()]);
       this.budgets.set(budgets);
+      this.budgetsLoaded = true;
     } catch {
       this.error.set('No se pudo cargar el resumen.');
     } finally {

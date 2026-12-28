@@ -48,6 +48,14 @@ public class BankAlertParserTest {
     }
 
     @Test
+    public void acceptsBreBTypographyAndShortBodyWithoutGuessingAmounts() {
+        assertEquals(new BankAlertParser.Draft("income", 1234.56),
+            BankAlertParser.parse("Te enviaron plata por Bre‑B", "Te enviaron $ 1.234,56"));
+        assertNull(BankAlertParser.parse("Te enviaron plata por Bre-B", "Revisa tu saldo."));
+        assertNull(BankAlertParser.parseNu("Recibiste 100 en tu cuenta", "Movimiento pendiente."));
+    }
+
+    @Test
     public void loginDoesNotParseAsMoney() {
         assertNull(BankAlertParser.parse("¡Inició sesión!", "Ingreso exitoso a la App Davivienda a las 19:11:12."));
     }

@@ -18,10 +18,20 @@ import {
   IonModal,
   IonSelect,
   IonSelectOption,
+  IonSkeletonText,
   IonTitle,
   IonToolbar,
 } from '@ionic/angular';
-import { addOutline, closeOutline, createOutline, openOutline, star, starOutline, trashOutline } from 'ionicons/icons';
+import {
+  addOutline,
+  closeOutline,
+  createOutline,
+  openOutline,
+  star,
+  starOutline,
+  trashOutline,
+  walletOutline,
+} from 'ionicons/icons';
 
 import type { Account, AccountType } from '../core/models/account.model';
 import { localMonth, movementMonth } from '../core/models/calendar-month';
@@ -35,6 +45,7 @@ import {
 } from '../core/services/bank-alerts.service';
 import { BudgetService } from '../core/services/budget.service';
 import type { MonthlyBudget } from '../core/services/budget.service';
+import { DiagnosticPreferencesService } from '../core/services/diagnostic-preferences.service';
 import { ExpenseFavoriteService } from '../core/services/expense-favorite.service';
 import type { ExpenseFavorite } from '../core/services/expense-favorite.service';
 import { MovementFeedbackService } from '../core/services/movement-feedback.service';
@@ -54,6 +65,7 @@ const EMPTY_FILTERS = {
   from: '',
   to: '',
 };
+const HISTORY_PAGE_SIZE = 16;
 
 function normalizeSearch(value: string): string {
   return value
@@ -66,7 +78,7 @@ function normalizeSearch(value: string): string {
 @Component({
   selector: 'app-tab1',
   templateUrl: './tab1.page.html',
-  styleUrls: ['./tab1.page.scss'],
+  styleUrls: ['./tab1.page.scss', './tab1.home.scss'],
   standalone: true,
   imports: [
     IosDatetimeFieldComponent,
@@ -85,6 +97,7 @@ function normalizeSearch(value: string): string {
     IonModal,
     IonSelect,
     IonSelectOption,
+    IonSkeletonText,
     IonTitle,
     IonToolbar,
     RouterLink,
@@ -97,7 +110,9 @@ export class Tab1Page implements OnInit {
   private readonly favoriteService = inject(ExpenseFavoriteService);
   private readonly feedback = inject(MovementFeedbackService);
   readonly sharedReceipt = inject(SharedReceiptService);
+  readonly brandIcon = walletOutline;
   readonly bankAlerts = inject(BankAlertsService);
+  readonly diagnostics = inject(DiagnosticPreferencesService);
   private readonly dialogClosing = signal(false);
   readonly pendingReceipt = this.sharedReceipt.receipt;
   private readonly budgets = signal<MonthlyBudget[]>([]);
@@ -170,6 +185,7 @@ export class Tab1Page implements OnInit {
     );
   });
   readonly filters = signal(EMPTY_FILTERS);
+  private readonly historyLimit = signal(HISTORY_PAGE_SIZE);
   readonly hasFilters = computed(() => Object.values(this.filters()).some((value) => value.trim()));
   readonly invalidDateRange = computed(() => {
     const { from, to } = this.filters();
@@ -199,8 +215,11 @@ export class Tab1Page implements OnInit {
   readonly visibleHistory = computed(() => {
     const id = this.focusedMovementId();
     if (id) return this.history().filter((movement) => movement.id === id);
-    return this.historyOnly ? this.filteredHistory() : this.history().slice(0, 5);
+    return this.historyOnly ? this.filteredHistory().slice(0, this.historyLimit()) : this.history().slice(0, 5);
   });
+  readonly hasMoreHistory = computed(
+    () => this.historyOnly && !this.focusedMovementId() && this.filteredHistory().length > this.historyLimit(),
+  );
   private readonly historyDate = new Intl.DateTimeFormat('es-CO', {
     day: 'numeric',
     month: 'long',
@@ -264,6 +283,7 @@ export class Tab1Page implements OnInit {
   receiptIncomingId = '';
   receiptReview = false;
   receiptHint = '';
+  receiptOcrText: string | null = null;
   bankDraft: BankDraft | null = null;
   bankAccountId = '';
   private pairedBankDraft: BankDraft | null = null;
@@ -277,7 +297,7 @@ export class Tab1Page implements OnInit {
       this.quickMovement.consume();
       if (request.draftId) void this.openIncomeNotice(request.draftId);
       else if (this.quickMovement.floating() && !this.accounts().length) this.openFullForm();
-      else this.startMovement();
+      else this.startMovement(request.type);
     });
 
     effect(() => {
@@ -290,6 +310,7 @@ export class Tab1Page implements OnInit {
       this.openNewMovement();
       this.receiptReview = true;
       this.sharedImageReview = true;
+      this.receiptOcrText = text;
       this.movementType = receipt.type;
       this.movementAmount = receipt.amount;
       this.movementDate = receipt.date;
@@ -570,11 +591,17 @@ export class Tab1Page implements OnInit {
   }
 
   setFilter(field: keyof typeof EMPTY_FILTERS, value: string): void {
+    this.historyLimit.set(HISTORY_PAGE_SIZE);
     this.filters.update((filters) => ({ ...filters, [field]: value }));
   }
 
   clearFilters(): void {
+    this.historyLimit.set(HISTORY_PAGE_SIZE);
     this.filters.set(EMPTY_FILTERS);
+  }
+
+  showMoreHistory(): void {
+    this.historyLimit.update((limit) => limit + HISTORY_PAGE_SIZE);
   }
 
   editMovement(movement: Transaction, destinationId?: string): void {
@@ -592,15 +619,15 @@ export class Tab1Page implements OnInit {
     this.loadBudgetPreview();
   }
 
-  startMovement(): void {
-    if (this.accounts().length) this.openNewMovement();
+  startMovement(type: 'expense' | 'income' = 'expense'): void {
+    if (this.accounts().length) this.openNewMovement(type);
     else this.dialog.set('account');
   }
 
-  openNewMovement(): void {
+  openNewMovement(type: 'expense' | 'income' = 'expense'): void {
     this.cancelEdit();
     this.selectedAccountId ||= this.accounts()[0]?.id ?? '';
-    this.movementType = 'expense';
+    this.movementType = type;
     this.destinationAccountId = '';
     this.dialog.set('movement');
     this.loadBudgetPreview();
@@ -636,8 +663,11 @@ export class Tab1Page implements OnInit {
     }
   }
 
-  async ionViewWillEnter(): Promise<void> {
+  ionViewWillEnter(): void {
     this.refreshCurrentMonth();
+  }
+
+  async ionViewDidEnter(): Promise<void> {
     void this.favoriteService.load().catch(() => {});
     if (this.historyOnly || this.quickMovement.floating()) return;
     void this.bankAlerts.refresh();
@@ -664,6 +694,7 @@ export class Tab1Page implements OnInit {
     this.receiptIncomingId = '';
     this.receiptReview = false;
     this.receiptHint = '';
+    this.receiptOcrText = null;
     this.bankDraft = null;
     this.pairedBankDraft = null;
     this.bankAccountId = '';
@@ -755,6 +786,10 @@ export class Tab1Page implements OnInit {
 
   async createMovement(): Promise<void> {
     if (this.saving() || this.loading()) return;
+    if (this.receiptReview && (!isCopAmount(this.movementAmount) || this.movementAmount <= 0)) {
+      this.error.set('Ingresa un importe mayor a cero.');
+      return;
+    }
     if (this.receiptReview && !this.movementDate) {
       this.error.set('Selecciona la fecha del movimiento.');
       return;

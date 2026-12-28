@@ -1,6 +1,31 @@
 import { parseReceipt } from './shared-receipt.service';
 
 describe('parseReceipt', () => {
+  it('reads a received Nequi transfer when OCR interleaves the QR caption and screen heading', () => {
+    const text = [
+      '10:03 9 .',
+      'De',
+      'Detalle del movimiento',
+      'Envío Recibido',
+      'Persona de prueba',
+      '¿Cuánto?',
+      '¡Escanea este QR con Nequi para verificar tu',
+      'envío al',
+      'instante!',
+      '$40.000,00',
+      'Fecha',
+      'Referencia',
+      '00',
+    ].join('\n');
+
+    expect(parseReceipt(text)).toMatchObject({
+      amount: 40000,
+      date: '',
+      description: 'Persona de prueba',
+      type: 'income',
+    });
+  });
+
   it('prefills the Davivienda outgoing receipt without assuming ownership of the receiving account', () => {
     expect(
       parseReceipt(
@@ -106,6 +131,25 @@ describe('parseReceipt', () => {
       description: 'Persona de prueba',
       type: 'income',
     });
+  });
+
+  it.each([
+    ['Nequi QR', 'Pago realizado\nValor\nde\nventa\n$ 374 . 555 ,\n00\nReferencia\nM123', 374555],
+    ['Nequi envío recibido', 'Envío recibido\n¿Cuánto?\n$ 35.000,00\nFecha\n30/11/2026', 35000],
+    ['Nu compra', 'Nu\nPagaste $10 . 100 , 25 en Spotify\n4xMil\n$ 40,40', 10100.25],
+    ['Nu abono', 'Nu\nRecibiste 11 000,75 en tu cuenta\nBre-B', 11000.75],
+    ['Davivienda', 'Davivienda\nTransferencia exitosa\nUsted envió\n$100,00\na la llave Nequi S.A.', 100],
+    ['Bancolombia', 'Bancolombia\nTransferiste\nCOP\n120 . 000\nCuenta destino\n123456', 120000],
+    ['Bre-B', 'Bre-B\nValor de la transferencia\n$ 45.000', 45000],
+    ['COP sin etiqueta', 'Comprobante\nCOP 120.000', 120000],
+  ] as const)('normalizes %s to a numeric COP value', (_bank, text, amount) => {
+    expect(parseReceipt(text).amount).toBe(amount);
+  });
+
+  it('does not turn account data, unknown totals, or zero into an amount', () => {
+    expect(parseReceipt('Comprobante\nSaldo disponible\n$45.000').amount).toBeNull();
+    expect(parseReceipt('Total\nReferencia\n$45.000').amount).toBeNull();
+    expect(parseReceipt('Total $0,00').amount).toBeNull();
   });
 
   it('leaves ambiguous totals and impossible dates blank and never rounds centavos', () => {
