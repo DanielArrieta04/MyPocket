@@ -120,7 +120,6 @@ export class Tab1Page implements OnInit {
   private readonly favoriteService = inject(ExpenseFavoriteService);
   private readonly feedback = inject(MovementFeedbackService);
   readonly sharedReceipt = inject(SharedReceiptService);
-  readonly brandIcon = walletOutline;
   readonly bankAlerts = inject(BankAlertsService);
   readonly diagnostics = inject(DiagnosticPreferencesService);
   private readonly dialogClosing = signal(false);
@@ -141,6 +140,7 @@ export class Tab1Page implements OnInit {
   readonly pendingRecurring = signal(0);
   readonly appearance = inject(AppearanceService);
   readonly eyeIcon = eyeOutline;
+  readonly brandIcon = walletOutline;
   readonly eyeOffIcon = eyeOffOutline;
   readonly editIcon = createOutline;
   readonly deleteIcon = trashOutline;
@@ -257,6 +257,7 @@ export class Tab1Page implements OnInit {
   readonly categories = this.finance.categories;
   readonly categoryNames = this.finance.categoryNames;
   readonly loading = this.finance.loading;
+  readonly launchViewReady = signal(false);
   readonly totalBalance = this.finance.totalBalance;
   private readonly currentMonth = signal(localMonth(new Date()));
   readonly monthlyTotals = computed(() => {
@@ -680,9 +681,9 @@ export class Tab1Page implements OnInit {
   }
 
   async ionViewDidEnter(): Promise<void> {
-    void this.favoriteService.load().catch(() => {});
+    const favoritesReady = this.favoriteService.load().catch(() => {});
     if (this.historyOnly || this.quickMovement.floating()) return;
-    void this.bankAlerts.refresh();
+    const bankAlertsReady = this.bankAlerts.refresh();
     try {
       const rules = await this.recurring.getAll();
       const today = formatDate(new Date(), 'yyyy-MM-dd', 'en-US');
@@ -690,6 +691,8 @@ export class Tab1Page implements OnInit {
     } catch {
       this.pendingRecurring.set(0);
     }
+    await Promise.allSettled([favoritesReady, bankAlertsReady]);
+    this.launchViewReady.set(true);
   }
 
   @HostListener('document:visibilitychange')

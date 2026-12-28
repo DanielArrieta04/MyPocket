@@ -144,19 +144,48 @@ test('loads history in batches while searching across the full ledger', async ({
 test('animates the startup mark and opens the selected quick movement form', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => {
+    let centeredAt: number | undefined;
+    new MutationObserver(() => {
+      if (centeredAt === undefined && document.querySelector('.intro-mark-flight')) centeredAt = performance.now();
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['class'],
+    });
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (...args: Parameters<Element['animate']>) {
-      if (this.matches('.launch ion-icon')) document.documentElement.dataset.launchAnimated = 'true';
-      return animate.apply(this, args);
+      const motion = animate.apply(this, args);
+      const data = document.documentElement.dataset;
+      const timing = motion.effect?.getTiming();
+      if (this.matches('[data-pocket-brand]')) {
+        const first = (motion.effect as KeyframeEffect).getKeyframes()[0];
+        data.launchMark = [timing?.duration, first.transform, first.opacity].join(':');
+        data.launchRuns = String(Number(data.launchRuns ?? 0) + 1);
+        data.launchHold = String(performance.now() - (centeredAt ?? performance.now()) >= 1500);
+        this.setAttribute('data-animated-brand', '');
+      }
+      if (this.matches('[data-pocket-brand-title]')) data.launchTitle = [timing?.delay, timing?.duration].join(':');
+      if (this.matches('[data-launch-entry]')) {
+        data.launchCards = (data.launchCards ?? '') + [timing?.delay, timing?.duration].join(':') + ',';
+      }
+      return motion;
     };
   });
   await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('data-launch-animated', 'true');
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-launch-mark', '650:translate3d(0px, 0px, 0px) scale(1):');
+  await expect(root).toHaveAttribute('data-launch-cards', '400:450,400:450,400:450,');
+  await expect(root).toHaveAttribute('data-launch-hold', 'true');
+  await expect(root).toHaveAttribute('data-launch-title', '400:250');
+  await expect(page.locator('.page-brand-anchor > [data-animated-brand]')).toBeVisible();
   await createAccount(page, 'Nequi', '1000');
   await page.getByRole('tab', { name: 'Historial' }).click();
   await page.getByRole('button', { name: 'Abrir acciones rápidas' }).click();
   await page.getByRole('button', { name: 'Nuevo Ingreso', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Guardar ingreso', exact: true })).toBeVisible();
+  await expect(root).toHaveAttribute('data-launch-runs', '1');
+  await expect(root).toHaveAttribute('data-launch-cards', '400:450,400:450,400:450,');
 });
 test('applies the selected accent and hides amounts across the main screens', async ({ page }) => {
   await page.goto('/');

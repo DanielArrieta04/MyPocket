@@ -3,8 +3,15 @@
   <ion-toolbar>
     <ion-title>
       <span class="page-brand">
-        @if (!historyOnly) { <ion-icon data-pocket-brand [icon]="brandIcon" aria-hidden="true"></ion-icon> } {{
-        historyOnly ? 'Historial' : 'MyPocket' }}
+        @if (historyOnly) { Historial } @else {
+        <span
+          class="page-brand-anchor"
+          [attr.data-launch-ready]="launchViewReady() && !loading() ? '' : null"
+          aria-hidden="true"
+          ><ion-icon data-pocket-brand [icon]="brandIcon"></ion-icon
+        ></span>
+        <span data-pocket-brand-title>MyPocket</span>
+        }
       </span>
     </ion-title>
   </ion-toolbar>
@@ -19,7 +26,7 @@
     } @if (error() && !dialog()) {
     <p class="error" role="alert">{{ error() }}</p>
     } @if (!historyOnly) {
-    <div class="summary">
+    <div class="summary" data-launch-entry>
       <div class="balance-heading">
         <p>Saldo disponible</p>
         <button
@@ -56,7 +63,7 @@
       </div>
     </div>
 
-    <section class="account-section accounts-panel pocket-panel">
+    <section class="account-section accounts-panel pocket-panel" data-launch-entry>
       <div class="section-heading">
         <h2>Mis cuentas</h2>
         <ion-button type="button" fill="clear" size="small" (click)="dialog.set('account')">Nueva cuenta</ion-button>
@@ -186,7 +193,7 @@
     </section>
     }
     <!-- HISTORIAL -->
-    <section class="account-section history-section">
+    <section class="account-section history-section" [attr.data-launch-entry]="historyOnly ? null : ''">
       @if (!historyOnly) {
       <div class="section-heading">
         <h2>Actividad reciente</h2>

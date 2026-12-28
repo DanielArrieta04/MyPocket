@@ -1,5 +1,5 @@
 <ion-tabs>
-  <ion-tab-bar slot="bottom">
+  <ion-tab-bar slot="bottom" class="navigation-glass">
     <ion-tab-button tab="tab1" href="/tabs/tab1">
       <ion-icon aria-hidden="true" name="home-outline"></ion-icon>
       <ion-label>Inicio</ion-label>
@@ -43,7 +43,7 @@
   <div id="quick-actions" [inert]="!menuOpen()">
     @for (action of quickActions; track action.id) {
     <div class="quick-position" [attr.data-action]="action.id">
-      <button type="button" class="quick-action" (click)="quickToggle.focus(); runAction(action.id)">
+      <button type="button" class="quick-action navigation-glass" (click)="quickToggle.focus(); runAction(action.id)">
         <ion-icon [icon]="action.icon" aria-hidden="true"></ion-icon>
         <span>{{ action.label }}</span>
       </button>
@@ -52,7 +52,7 @@
   </div>
 </div>
 @if (quickError()) {
-<p class="quick-error" role="alert">{{ quickError() }}</p>
+<p class="quick-error navigation-glass" role="alert">{{ quickError() }}</p>
 } } @if (feedback.notice(); as notice) {
 <aside class="movement-feedback" (pointerenter)="feedback.pause()" (pointerleave)="feedback.resume()">
   <ion-icon [icon]="confirmationIcon" aria-hidden="true"></ion-icon>

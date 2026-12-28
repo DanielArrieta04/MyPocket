@@ -1,24 +1,15 @@
-.launch {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-  color: var(--ion-color-primary);
+.intro-holding > ion-router-outlet {
+  opacity: 0;
 }
 
 .launch-background {
-  position: absolute;
+  position: fixed;
   inset: 0;
+  z-index: 100;
+  pointer-events: none;
   background: var(--ion-background-color);
 }
 
-.launch ion-icon {
-  position: relative;
-  font-size: 4rem;
-}
-
-:host-context(.quick-movement-window) .launch {
+:host-context(.quick-movement-window) .launch-background {
   display: none;
 }

@@ -1,3 +1,20 @@
+:host-context(.intro-pending) ion-header,
+:host-context(.intro-pending) ion-toolbar,
+:host-context(.intro-pending) ion-toolbar::part(container) {
+  overflow: visible;
+}
+
+.intro-mark-flight {
+  position: fixed;
+  inset: 0;
+  z-index: 101;
+  margin: auto;
+  font-size: 4rem;
+  color: var(--app-accent);
+  pointer-events: none;
+  will-change: transform;
+}
+
 .page-column {
   max-width: 42rem;
   margin-inline: auto;

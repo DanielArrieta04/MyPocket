@@ -1,9 +1,6 @@
-<ion-app>
+<ion-app [class.intro-pending]="splash()" [class.intro-holding]="splash() && !introRevealing()">
   <ion-router-outlet></ion-router-outlet>
   @if (splash() && !quickMovement.floating()) {
-    <div class="launch" #launch aria-hidden="true">
-      <div class="launch-background"></div>
-      <ion-icon [icon]="brandIcon"></ion-icon>
-    </div>
+    <div class="launch-background" #launchBackground aria-hidden="true"></div>
   }
 </ion-app>

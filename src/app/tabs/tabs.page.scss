@@ -1,3 +1,32 @@
+:host {
+  --nav-glass-solid: #fff;
+  --nav-glass-tint: rgb(255 255 255 / 72%);
+  --nav-glass-edge: rgb(255 255 255 / 90%);
+  --nav-glass-shadow: 0 8px 24px rgb(0 0 0 / 10%);
+  --nav-glass-inactive: #525866;
+}
+
+:host-context(.ion-palette-dark) {
+  --nav-glass-solid: #14161a;
+  --nav-glass-tint: rgb(20 22 26 / 74%);
+  --nav-glass-edge: rgb(255 255 255 / 14%);
+  --nav-glass-shadow: 0 8px 24px rgb(0 0 0 / 24%);
+  --nav-glass-inactive: #9ca3af;
+}
+
+.navigation-glass {
+  background: var(--nav-glass-solid);
+  border: 1px solid var(--nav-glass-edge);
+  box-shadow: var(--nav-glass-shadow);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .navigation-glass {
+    background: var(--nav-glass-tint);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
+  }
+}
 
 ion-tab-bar {
   position: absolute;
@@ -9,25 +38,24 @@ ion-tab-bar {
   margin-inline: auto;
   padding: 0.2rem 0.25rem;
   border-radius: 2rem;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 19%);
-  --background: var(--pocket-nav-surface);
-  --border: 1px solid rgb(255 255 255 / 12%);
+  --background: transparent;
+  --border: 0;
   contain: layout style;
 }
 
 ion-tab-button {
   --background: transparent;
   --background-focused: transparent;
-  --ripple-color: var(--app-accent-on-dark);
-  --color: var(--pocket-nav-muted);
-  --color-selected: var(--app-accent-on-dark);
+  --ripple-color: var(--app-accent);
+  --color: var(--nav-glass-inactive);
+  --color-selected: var(--app-accent);
   min-width: 0;
   flex: 1 1 0;
   border-radius: 1.75rem;
 }
 
 ion-tab-button.tab-selected {
-  --background: color-mix(in srgb, var(--app-accent-on-dark) 14%, transparent);
+  --background: color-mix(in srgb, var(--app-accent) 16%, transparent);
 }
 
 ion-icon {

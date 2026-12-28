@@ -1,7 +1,7 @@
 :root {
   color-scheme: light;
   --ion-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --ion-background-color: #f2f2f7;
+  --ion-background-color: #f5f7f6;
   --ion-border-color: #e1e6e5;
   --ion-text-color: #1c2622;
   --ion-color-primary: #20664c;
@@ -42,7 +42,7 @@
 
 :root.ion-palette-dark {
     color-scheme: dark;
-    --ion-background-color: #09090b;
+    --ion-background-color: #0b0d0c;
     --ion-border-color: #303237;
     --ion-text-color: #f1f4f1;
     --ion-color-primary: #9ad9bb;
