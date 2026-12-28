@@ -4,13 +4,23 @@ import { RouterLink } from '@angular/router';
 import { IonHeader, IonToolbar, IonTitle, IonContent, IonSelect, IonSelectOption } from '@ionic/angular';
 
 import { localMonth, movementMonth } from '../core/models/calendar-month';
-import { copCurrency, pesosToCents } from '../core/models/currency';
+import { pesosToCents } from '../core/models/currency';
+import { AppearanceService } from '../core/services/appearance.service';
 import { BudgetService } from '../core/services/budget.service';
 import type { MonthlyBudget } from '../core/services/budget.service';
 import { FinanceStore } from '../core/store/finance.store';
 import { IosDatetimeFieldComponent } from '../ui/ios-datetime-field.component';
 
-const CATEGORY_COLORS = ['#2563eb', '#0f9d83', '#e67721', '#8b5cf6', '#dc4768', '#0891b2', '#a16207', '#69738a'];
+const CATEGORY_COLORS = [
+  'var(--app-accent)',
+  '#64748b',
+  '#e67721',
+  '#8b5cf6',
+  '#dc4768',
+  '#0891b2',
+  '#a16207',
+  '#69738a',
+];
 
 @Component({
   selector: 'app-tab2',
@@ -33,7 +43,7 @@ export class Tab2Page {
   private readonly budgetService = inject(BudgetService);
   private readonly budgets = signal<MonthlyBudget[]>([]);
   private budgetsLoaded = false;
-  readonly currency = copCurrency;
+  readonly appearance = inject(AppearanceService);
 
   readonly month = signal(localMonth(new Date()));
   readonly loading = this.finance.loading;

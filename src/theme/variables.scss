@@ -10,6 +10,18 @@
   --ion-color-primary-contrast-rgb: 255, 255, 255;
   --ion-color-primary-shade: #1c5a43;
   --ion-color-primary-tint: #36755e;
+  --app-accent: var(--ion-color-primary);
+  --app-accent-soft: color-mix(in srgb, var(--app-accent) 14%, transparent);
+  --app-accent-on-dark: #a6e3cb;
+  --app-accent-deep: #064e3b;
+  --app-accent-glow: #08796d;
+  --app-accent-gradient: radial-gradient(ellipse at 94% 10%, var(--app-accent-glow), transparent 68%),
+    linear-gradient(25deg, var(--app-accent-deep), var(--app-accent-glow));
+  --app-accent-shadow: color-mix(in srgb, var(--app-accent-deep) 22%, transparent);
+  --pocket-nav-surface: #1b1e22;
+  --pocket-nav-text: #f2f4f7;
+  --pocket-nav-muted: #c5cacf;
+  --pocket-income: #15704a;
   --pocket-surface: #fff;
   --ion-card-background: var(--pocket-surface);
   --pocket-card-shadow: 0 2px 12px rgb(0 0 0 / 4%);
@@ -18,7 +30,7 @@
   --pocket-field-fill: rgb(120 120 128 / 8%);
   --pocket-glass: rgb(255 255 255 / 72%);
   --pocket-glass-edge: rgb(255 255 255 / 40%);
-  --pocket-dot: rgb(22 44 37 / 4%);
+  --pocket-dot: rgb(31 35 43 / 4%);
   --pocket-muted: #56625b;
   --pocket-divider: #e3e7e2;
   --pocket-danger: #a43b37;
@@ -51,9 +63,13 @@
     --pocket-muted: #a9b5ac;
     --pocket-divider: #353e38;
     --pocket-danger: #f1a7a1;
+    --pocket-income: #84d8aa;
 }
 
 :root[data-accent='blue'] {
+  --app-accent-on-dark: #a3c4f7;
+  --app-accent-deep: #213d75;
+  --app-accent-glow: #366ab4;
   --ion-color-primary: #315fa0;
   --ion-color-primary-rgb: 49, 95, 160;
   --ion-color-primary-shade: #2b548d;
@@ -68,6 +84,9 @@
 }
 
 :root[data-accent='plum'] {
+  --app-accent-on-dark: #e6b4e3;
+  --app-accent-deep: #532952;
+  --app-accent-glow: #8a4782;
   --ion-color-primary: #794579;
   --ion-color-primary-rgb: 121, 69, 121;
   --ion-color-primary-shade: #6a3d6a;

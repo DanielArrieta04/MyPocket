@@ -7,13 +7,6 @@
         historyOnly ? 'Historial' : 'MyPocket' }}
       </span>
     </ion-title>
-    @if (!historyOnly && !loading()) {
-    <ion-buttons slot="end">
-      <ion-button class="add-movement" type="button" aria-label="Nuevo movimiento" (click)="startMovement()">
-        <ion-icon slot="icon-only" [icon]="addIcon" aria-hidden="true"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    }
   </ion-toolbar>
 </ion-header>
 }
@@ -27,7 +20,17 @@
     <p class="error" role="alert">{{ error() }}</p>
     } @if (!historyOnly) {
     <div class="summary">
-      <p>Saldo disponible</p>
+      <div class="balance-heading">
+        <p>Saldo disponible</p>
+        <button
+          type="button"
+          class="balance-visibility"
+          [attr.aria-label]="appearance.amountsHidden() ? 'Mostrar saldo' : 'Ocultar saldo'"
+          (click)="appearance.toggleAmounts()"
+        >
+          <ion-icon [icon]="appearance.amountsHidden() ? eyeOffIcon : eyeIcon" aria-hidden="true"></ion-icon>
+        </button>
+      </div>
       @if (loading()) {
       <div class="balance-placeholder" role="status" aria-label="Cargando saldo">
         <ion-skeleton-text animated aria-hidden="true"></ion-skeleton-text>
@@ -322,7 +325,10 @@
             [detail]="canManage"
             (click)="canManage ? row.open('end') : null"
           >
-            <article class="account-card history-row">
+            <article class="account-card history-row" [class.movement-income]="transaction.type === 'income'">
+              <span class="movement-icon" aria-hidden="true"
+                ><ion-icon [icon]="movementIcon(transaction)"></ion-icon
+              ></span>
               <div class="movement-details">
                 <strong>
                   {{ transaction.description || (transaction.type === 'expense' ? 'Gasto' : transaction.type ===
@@ -339,8 +345,8 @@
 
               <div class="movement-end">
                 <strong>
-                  @if ( transaction.type === 'income' || transaction.type === 'transfer_in' ) { + } @else if
-                  (!destinationId) { - } {{ formatMoney(transaction.amount) }}
+                  @if (!appearance.amountsHidden()) { @if (transaction.type === 'income' || transaction.type ===
+                  'transfer_in') { + } @else if (!destinationId) { - } } {{ formatMoney(transaction.amount) }}
                 </strong>
               </div>
             </article>

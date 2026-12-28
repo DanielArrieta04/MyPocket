@@ -19,7 +19,8 @@ async function selectMovementOption(page: Page, selector: string, option: string
 test('visits the app root url', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Mis cuentas' })).toBeVisible();
-  await page.getByRole('button', { name: 'Nuevo movimiento' }).click();
+  await page.getByRole('button', { name: 'Abrir acciones rápidas' }).click();
+  await page.getByRole('button', { name: 'Nuevo Gasto' }).click();
   await expect(page.getByRole('heading', { name: 'Nueva cuenta' })).toBeVisible();
 });
 
@@ -32,7 +33,8 @@ test('keeps centavos and a transfer after exporting and restoring the ledger', a
   const nu = page.getByRole('button', { name: 'Ajustar saldo de Nu' });
   const total = page.getByRole('heading', { level: 1 });
 
-  await page.getByRole('button', { name: 'Nuevo movimiento' }).click();
+  await page.getByRole('button', { name: 'Abrir acciones rápidas' }).click();
+  await page.getByRole('button', { name: 'Nuevo Gasto' }).click();
   await selectMovementOption(page, '#movement-type', 'Transferencia');
   await selectMovementOption(page, '#movement-account', 'Nequi');
   await selectMovementOption(page, '#movement-destination', 'Nu');
@@ -155,4 +157,25 @@ test('animates the startup mark and opens the selected quick movement form', asy
   await page.getByRole('button', { name: 'Abrir acciones rápidas' }).click();
   await page.getByRole('button', { name: 'Nuevo Ingreso', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Guardar ingreso', exact: true })).toBeVisible();
+});
+test('applies the selected accent and hides amounts across the main screens', async ({ page }) => {
+  await page.goto('/');
+  await createAccount(page, 'Nequi', '1000.75');
+  const card = page.locator('.summary').first();
+  await expect(card).toContainText('1.000,75');
+  const jadeGradient = await card.evaluate((element) => getComputedStyle(element).backgroundImage);
+  await page.getByRole('button', { name: 'Ocultar saldo' }).click();
+  await expect(card).toContainText('$ ••••••');
+  await expect(page.getByRole('button', { name: 'Ajustar saldo de Nequi' })).toContainText('$ ••••••');
+  await page.getByRole('tab', { name: 'Resumen' }).click();
+  await expect(page.locator('.totals')).toContainText('$ ••••••');
+  await page.getByRole('tab', { name: 'Ajustes' }).click();
+  await page.locator('#app-accent').click();
+  await page.getByRole('radio', { name: 'Azul', exact: true }).click();
+  await page.getByRole('tab', { name: 'Inicio' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-accent', 'blue');
+  expect(await card.evaluate((element) => getComputedStyle(element).backgroundImage)).not.toBe(jadeGradient);
+  await expect(card).toContainText('$ ••••••');
+  await page.getByRole('button', { name: 'Mostrar saldo' }).click();
+  await expect(card).toContainText('1.000,75');
 });

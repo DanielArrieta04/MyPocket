@@ -23,7 +23,16 @@ import {
   IonToolbar,
 } from '@ionic/angular';
 import {
-  addOutline,
+  arrowDownOutline,
+  cartOutline,
+  eyeOffOutline,
+  eyeOutline,
+  fastFoodOutline,
+  gameControllerOutline,
+  heartOutline,
+  homeOutline,
+  swapHorizontalOutline,
+  carOutline,
   closeOutline,
   createOutline,
   openOutline,
@@ -35,8 +44,9 @@ import {
 
 import type { Account, AccountType } from '../core/models/account.model';
 import { localMonth, movementMonth } from '../core/models/calendar-month';
-import { copCurrency, isCopAmount, pesosToCents } from '../core/models/currency';
+import { isCopAmount, pesosToCents } from '../core/models/currency';
 import type { Transaction } from '../core/models/transaction.model';
+import { AppearanceService } from '../core/services/appearance.service';
 import {
   BankAlertsService,
   mayBeFromDavivienda,
@@ -129,7 +139,9 @@ export class Tab1Page implements OnInit {
   readonly favorites = this.favoriteService.favorites;
   readonly favoriteIds = computed(() => new Set(this.favorites().map((item) => item.id)));
   readonly pendingRecurring = signal(0);
-  readonly addIcon = addOutline;
+  readonly appearance = inject(AppearanceService);
+  readonly eyeIcon = eyeOutline;
+  readonly eyeOffIcon = eyeOffOutline;
   readonly editIcon = createOutline;
   readonly deleteIcon = trashOutline;
   readonly starIcon = star;
@@ -742,8 +754,19 @@ export class Tab1Page implements OnInit {
     return this.accounts().find((account) => account.id === accountId)?.name ?? 'Cuenta desconocida';
   }
 
+  movementIcon(transaction: Transaction): string {
+    if (transaction.type === 'transfer_in' || transaction.type === 'transfer_out') return swapHorizontalOutline;
+    const category = normalizeSearch(this.categoryNames().get(transaction.categoryId ?? '') ?? '');
+    if (/comida|aliment|restaurante/.test(category)) return fastFoodOutline;
+    if (/transporte|gasolina|movilidad/.test(category)) return carOutline;
+    if (/entretenimiento|ocio|suscrip/.test(category)) return gameControllerOutline;
+    if (/hogar|vivienda|arriendo/.test(category)) return homeOutline;
+    if (/salud|bienestar/.test(category)) return heartOutline;
+    return transaction.type === 'income' ? arrowDownOutline : cartOutline;
+  }
+
   formatMoney(value: number): string {
-    return copCurrency.format(value);
+    return this.appearance.formatAmount(value);
   }
 
   async createAccount(): Promise<void> {

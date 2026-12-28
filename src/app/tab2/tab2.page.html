@@ -29,15 +29,15 @@
     <dl class="totals pocket-panel">
       <div class="main-total">
         <dt>Gastaste este mes</dt>
-        <dd>{{ currency.format(totals.expenses) }}</dd>
+        <dd>{{ appearance.formatAmount(totals.expenses) }}</dd>
       </div>
       <div>
         <dt>Ingresos</dt>
-        <dd>{{ currency.format(totals.income) }}</dd>
+        <dd>{{ appearance.formatAmount(totals.income) }}</dd>
       </div>
       <div>
         <dt>Ingresos menos gastos</dt>
-        <dd>{{ currency.format(totals.income - totals.expenses) }}</dd>
+        <dd>{{ appearance.formatAmount(totals.income - totals.expenses) }}</dd>
       </div>
     </dl>
 
@@ -49,9 +49,9 @@
       @defer (on interaction(previousMonthToggle)) { @let movement = comparison();
       <div class="section-body">
         @if (movement.available) { @if (movement.expenseDifference < 0) {
-        <p>Gastaste <strong>{{ currency.format(-movement.expenseDifference) }} menos</strong>.</p>
+        <p>Gastaste <strong>{{ appearance.formatAmount(-movement.expenseDifference) }} menos</strong>.</p>
         } @else if (movement.expenseDifference > 0) {
-        <p>Gastaste <strong>{{ currency.format(movement.expenseDifference) }} más</strong>.</p>
+        <p>Gastaste <strong>{{ appearance.formatAmount(movement.expenseDifference) }} más</strong>.</p>
         } @else {
         <p>El total de gastos se mantuvo igual.</p>
         } @if (movement.categories.length) {
@@ -60,8 +60,13 @@
           <li>
             <span>{{ category.name }}</span>
             <span class="category-amount">
-              <strong>{{ category.difference > 0 ? '+' : '' }}{{ currency.format(category.difference) }}</strong>
-              <small>{{ currency.format(category.previous) }} → {{ currency.format(category.current) }}</small>
+              <strong
+                >{{ category.difference > 0 ? '+' : '' }}{{ appearance.formatAmount(category.difference) }}</strong
+              >
+              <small
+                >{{ appearance.formatAmount(category.previous) }} → {{ appearance.formatAmount(category.current)
+                }}</small
+              >
             </span>
           </li>
           }
@@ -130,7 +135,7 @@
         <div class="budget-row" [class.over-budget]="budget.remaining < 0">
           <div class="budget-line">
             <strong>{{ budget.name }}</strong>
-            <span>{{ currency.format(budget.spent) }} de {{ currency.format(budget.amount) }}</span>
+            <span>{{ appearance.formatAmount(budget.spent) }} de {{ appearance.formatAmount(budget.amount) }}</span>
           </div>
           <progress
             [attr.aria-label]="'Presupuesto usado en ' + budget.name"
@@ -140,8 +145,8 @@
           <div class="budget-line">
             <span>{{ percent.format(budget.spent / budget.amount) }} usado</span>
             <strong>
-              @if (budget.remaining < 0) { Excedido por {{ currency.format(-budget.remaining) }} } @else { {{
-              currency.format(budget.remaining) }} disponible }
+              @if (budget.remaining < 0) { Excedido por {{ appearance.formatAmount(-budget.remaining) }} } @else { {{
+              appearance.formatAmount(budget.remaining) }} disponible }
             </strong>
           </div>
         </div>
@@ -164,7 +169,7 @@
           <section class="chart-card" aria-labelledby="expense-heading">
             <h2 id="expense-heading">¿A dónde va tu dinero?</h2>
             <div class="donut" [style.background]="categoryChart().background" aria-hidden="true">
-              <div><small>Gastos del mes</small><strong>{{ currency.format(totals.expenses) }}</strong></div>
+              <div><small>Gastos del mes</small><strong>{{ appearance.formatAmount(totals.expenses) }}</strong></div>
             </div>
             <ul class="categories">
               @for (category of categoryChart().segments; track category.id) {
@@ -173,7 +178,7 @@
                   ><i [style.background]="category.color" aria-hidden="true"></i>{{ category.name }}</span
                 >
                 <span class="category-amount"
-                  ><strong>{{ currency.format(category.amount) }}</strong
+                  ><strong>{{ appearance.formatAmount(category.amount) }}</strong
                   ><small>{{ percent.format(category.share) }}</small></span
                 >
               </li>
@@ -192,7 +197,7 @@
                 <span class="period-days"
                   >{{ period.start === period.end ? period.start : period.start + '–' + period.end }}</span
                 >
-                <strong>{{ currency.format(period.amount) }}</strong>
+                <strong>{{ appearance.formatAmount(period.amount) }}</strong>
               </li>
               }
             </ul>

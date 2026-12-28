@@ -1,0 +1,101 @@
+.quick-slot { flex: 0 0 3.5rem; }
+
+.quick-menu {
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: absolute;
+  z-index: 11;
+  bottom: calc(1.5rem + var(--pocket-nav-inset));
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+
+.quick-toggle {
+  position: absolute;
+  left: -1.625rem;
+  bottom: 0;
+  width: 3.25rem;
+  height: 3.25rem;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+  border-radius: 50%;
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 25%);
+  transition: transform 280ms var(--spring);
+
+  ion-icon {
+    font-size: 1.7rem;
+    transition: transform 300ms var(--spring);
+  }
+}
+
+.expanded .quick-toggle ion-icon { transform: rotate(45deg); }
+
+.quick-position {
+  position: absolute;
+  left: 0;
+  bottom: 1.625rem;
+  width: max-content;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 50%) scale(0.4);
+  transition: transform 280ms var(--spring), opacity 160ms ease-out;
+}
+
+.expanded .quick-position {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(calc(-50% + var(--fan-x)), calc(50% + var(--fan-y))) scale(1);
+  transition-delay: var(--fan-delay);
+}
+
+.quick-position[data-action='expense'] { --fan-x: -5rem; --fan-y: -4.15rem; --fan-delay: 0ms; }
+.quick-position[data-action='receipt'] { --fan-x: 0rem; --fan-y: -7.25rem; --fan-delay: 30ms; }
+.quick-position[data-action='income'] { --fan-x: 5rem; --fan-y: -4.15rem; --fan-delay: 60ms; }
+
+.quick-action {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 44px;
+  padding: 0 0.65rem;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 1rem;
+  background: var(--pocket-nav-surface);
+  color: var(--pocket-nav-text);
+  font: 600 0.75rem var(--ion-font-family);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
+  transition: transform 250ms var(--spring);
+
+  ion-icon { font-size: 1rem; color: var(--app-accent-on-dark); }
+}
+
+.quick-toggle:active, .quick-action:active, ion-tab-button::part(native):active {
+  transform: scale(0.96);
+}
+
+.quick-toggle:focus-visible, .quick-action:focus-visible {
+  outline: 2px solid var(--app-accent-on-dark);
+  outline-offset: 3px;
+}
+
+.quick-error {
+  position: absolute;
+  z-index: 11;
+  bottom: calc(4.8rem + var(--pocket-nav-inset));
+  inset-inline: 1rem;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 0.75rem;
+  border-radius: 1rem;
+  background: var(--pocket-nav-surface);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quick-position, .expanded .quick-position, .quick-toggle, .quick-toggle ion-icon, .quick-action {
+    transition: none;
+  }
+}

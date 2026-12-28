@@ -227,7 +227,7 @@ ion-datetime.ios {
 .hero-amount-value input::-webkit-inner-spin-button,
 .hero-amount-value input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
-.hero-amount-value:focus-within { box-shadow: 0 2px var(--ion-color-primary); }
+.hero-amount-value:focus-within { box-shadow: 0 2px var(--app-accent); }
 
 .btn-primary-ios {
   height: 52px;

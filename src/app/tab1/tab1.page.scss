@@ -11,10 +11,9 @@
   margin-top: 0.85rem;
   padding: clamp(1.1rem, 5vw, 1.8rem);
   border-radius: 28px;
-  background: radial-gradient(ellipse at 94% 10%, #0d9488, transparent 62%),
-    radial-gradient(ellipse at 12% 100%, #167957, transparent 66%), #064e3b;
+  background: var(--app-accent-gradient);
   color: #fff;
-  box-shadow: 0 14px 28px rgb(6 78 59 / 20%);
+  box-shadow: 0 14px 28px var(--app-accent-shadow);
 }
 
 .summary::before {
@@ -37,7 +36,7 @@ label,
 }
 
 .summary p,
-.summary small { color: #e3f7ee; }
+.summary small { color: rgb(255 255 255 / 88%); }
 
 .summary h1 {
   margin: 0.3rem 0 1.35rem;
@@ -92,8 +91,8 @@ label,
   flex: 0 0 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--pocket-bank-bg, #e2f1e9);
-  color: var(--pocket-bank-ink, #145b43);
+  background: var(--pocket-bank-bg, var(--app-accent-soft));
+  color: var(--pocket-bank-ink, var(--app-accent));
   font-weight: 750;
 }
 
@@ -216,21 +215,6 @@ ion-item-sliding {
 .section-heading a,
 .pending-link {
   color: var(--ion-color-primary);
-}
-
-.add-movement {
-  width: 44px;
-  height: 44px;
-  margin-inline-end: 0.7rem;
-  --background: var(--ion-color-primary);
-  --color: var(--ion-color-primary-contrast);
-  --border-radius: 50%;
-}
-
-.add-movement::part(native) {
-  border-radius: 50%;
-  background: var(--ion-color-primary);
-  color: var(--ion-color-primary-contrast);
 }
 
 .filter-panel {

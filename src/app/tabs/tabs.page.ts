@@ -15,7 +15,7 @@ import {
   settingsOutline,
 } from 'ionicons/icons';
 
-import { copCurrency } from '../core/models/currency';
+import { AppearanceService } from '../core/services/appearance.service';
 import { MovementFeedbackService } from '../core/services/movement-feedback.service';
 import { QuickMovementService } from '../core/services/quick-movement.service';
 import { SharedReceiptService } from '../core/services/shared-receipt.service';
@@ -23,7 +23,7 @@ import { SharedReceiptService } from '../core/services/shared-receipt.service';
 @Component({
   selector: 'app-tabs',
   templateUrl: 'tabs.page.html',
-  styleUrls: ['tabs.page.scss'],
+  styleUrls: ['tabs.page.scss', 'tabs.quick-actions.scss'],
   imports: [IonTabs, IonTabBar, IonTabButton, IonIcon, IonLabel, RouterLink],
 })
 export class TabsPage {
@@ -39,7 +39,7 @@ export class TabsPage {
     { id: 'receipt', icon: documentOutline, label: 'Subir Comprobante' },
     { id: 'income', icon: arrowDownOutline, label: 'Nuevo Ingreso' },
   ] as const;
-  readonly currency = copCurrency;
+  readonly appearance = inject(AppearanceService);
   readonly confirmationIcon = checkmarkCircleOutline;
 
   constructor() {

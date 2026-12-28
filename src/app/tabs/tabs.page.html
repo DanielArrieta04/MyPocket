@@ -58,7 +58,7 @@
   <ion-icon [icon]="confirmationIcon" aria-hidden="true"></ion-icon>
   <div class="feedback-message" role="status">
     <span>{{ notice.title }}</span>
-    <strong>{{ currency.format(notice.amount) }}</strong>
+    <strong>{{ appearance.formatAmount(notice.amount) }}</strong>
   </div>
   <a
     routerLink="/tabs/history"
