@@ -11,6 +11,7 @@ public class QuickMovementActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(QuickMovementPlugin.class);
         registerPlugin(BankAlertsPlugin.class);
+        registerPlugin(DeviceAuthPlugin.class);
         super.onCreate(savedInstanceState);
         if (getBridge() == null) {
             openFullForm();

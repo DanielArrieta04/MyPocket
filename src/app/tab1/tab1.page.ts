@@ -60,6 +60,7 @@ import { ExpenseFavoriteService } from '../core/services/expense-favorite.servic
 import type { ExpenseFavorite } from '../core/services/expense-favorite.service';
 import { MovementFeedbackService } from '../core/services/movement-feedback.service';
 import type { MovementFeedback } from '../core/services/movement-feedback.service';
+import { OnboardingService } from '../core/services/onboarding.service';
 import { QuickMovementService } from '../core/services/quick-movement.service';
 import { RecurringMovementService } from '../core/services/recurring-movement.service';
 import { parseReceipt, SharedReceiptService } from '../core/services/shared-receipt.service';
@@ -122,6 +123,7 @@ export class Tab1Page implements OnInit {
   readonly sharedReceipt = inject(SharedReceiptService);
   readonly bankAlerts = inject(BankAlertsService);
   readonly diagnostics = inject(DiagnosticPreferencesService);
+  readonly guide = inject(OnboardingService);
   private readonly dialogClosing = signal(false);
   readonly pendingReceipt = this.sharedReceipt.receipt;
   private readonly budgets = signal<MonthlyBudget[]>([]);

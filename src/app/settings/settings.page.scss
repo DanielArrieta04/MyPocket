@@ -41,3 +41,34 @@ h2 {
 
 .settings-page ion-toggle { width: 100%; }
 
+.settings-title {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  min-height: 44px;
+}
+
+.settings-guide {
+  width: 100%;
+  min-height: 52px;
+  padding-inline: 0.9rem;
+  border-top: 1px solid var(--pocket-divider);
+  text-align: start;
+  background: transparent;
+  color: var(--app-accent);
+  font: inherit;
+}
+
+.settings-hint, .settings-description p {
+  color: var(--pocket-muted);
+  font-size: 0.875rem;
+}
+.settings-description { padding: 0.85rem 1rem; }
+.settings-description p { margin: 0 0 0.55rem; }
+.settings-description button {
+  min-height: 44px;
+  background: transparent;
+  color: var(--app-accent);
+  font: inherit;
+}
+

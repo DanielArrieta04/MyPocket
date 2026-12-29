@@ -1,16 +1,31 @@
 import { DOCUMENT } from '@angular/common';
 import type { ElementRef } from '@angular/core';
-import { afterNextRender, Component, inject, NgZone, signal, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  inject,
+  NgZone,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
-import { IonApp, IonRouterOutlet } from '@ionic/angular';
+import { IonApp, IonButton, IonIcon, IonRouterOutlet } from '@ionic/angular';
+import { lockClosedOutline } from 'ionicons/icons';
 
 import { DatabaseService } from './core/database/database.service';
+import { AppLockService } from './core/services/app-lock.service';
 import { AppearanceService } from './core/services/appearance.service';
 import { BankAlertsService } from './core/services/bank-alerts.service';
+import { OnboardingService } from './core/services/onboarding.service';
 import { QuickMovementService } from './core/services/quick-movement.service';
 import { SharedReceiptService } from './core/services/shared-receipt.service';
+import { OnboardingComponent } from './onboarding/onboarding.component';
+import { TourOverlayComponent } from './onboarding/tour-overlay.component';
 
 const INTRO_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const INTRO_HOLD = 1500;
@@ -21,14 +36,20 @@ const INTRO_REVEAL_DELAY = 400;
   selector: 'app-root',
   templateUrl: 'app.component.html',
   styleUrl: 'app.component.scss',
-  imports: [IonApp, IonRouterOutlet],
+  imports: [IonApp, IonButton, IonIcon, IonRouterOutlet, OnboardingComponent, TourOverlayComponent],
 })
 export class AppComponent {
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   private readonly ngZone = inject(NgZone);
   readonly quickMovement = inject(QuickMovementService);
+  readonly lock = inject(AppLockService);
+  readonly guide = inject(OnboardingService);
+  readonly lockIcon = lockClosedOutline;
   readonly splash = signal(true);
+  readonly showGuide = computed(
+    () => !this.splash() && !this.lock.covered() && !this.quickMovement.floating() && this.guide.mode() !== 'closed',
+  );
   readonly introRevealing = signal(false);
   private readonly launchBackground = viewChild<ElementRef<HTMLElement>>('launchBackground');
 
@@ -45,6 +66,11 @@ export class AppComponent {
       });
     afterNextRender(() => {
       void this.ngZone.runOutsideAngular(() => this.startIntro(databaseReady));
+    });
+    effect(() => {
+      if (!this.splash() && this.lock.active() && this.lock.locked()) {
+        untracked(() => void this.lock.unlockAutomatically());
+      }
     });
   }
 

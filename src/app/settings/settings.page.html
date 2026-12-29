@@ -1,10 +1,14 @@
 <ion-header>
-  <ion-toolbar><ion-title>Ajustes</ion-title></ion-toolbar>
+  <ion-toolbar
+    ><ion-title
+      ><button type="button" class="settings-title" (click)="revealDeveloperMode()">Ajustes</button></ion-title
+    ></ion-toolbar
+  >
 </ion-header>
 
 <ion-content>
   <div class="settings-page">
-    <section aria-labelledby="management-title">
+    <section aria-labelledby="management-title" data-tour="settings">
       <h2 id="management-title">Gestionar</h2>
       <div class="pocket-panel settings-links">
         <a routerLink="/tabs/categories">
@@ -22,10 +26,11 @@
           <span>Copia de seguridad</span>
           <ion-icon class="chevron" [icon]="chevronIcon" aria-hidden="true"></ion-icon>
         </a>
+        <button type="button" class="settings-guide" (click)="guide.startTour()">Ver guía rápida</button>
       </div>
     </section>
 
-    <section aria-labelledby="appearance-title">
+    <section aria-labelledby="appearance-title" data-tour="settings">
       <h2 id="appearance-title">Apariencia</h2>
       <div class="ios-form-group">
         <div class="ios-form-row">
@@ -62,8 +67,39 @@
         </div>
       </div>
     </section>
+    <section aria-labelledby="security-title" data-tour="settings">
+      <h2 id="security-title">Seguridad</h2>
+      <div class="ios-form-group">
+        <div class="ios-form-row">
+          <ion-toggle
+            #deviceLock
+            mode="ios"
+            justify="space-between"
+            [checked]="lock.enabled()"
+            [disabled]="!lock.supported || lock.busy()"
+            (ionChange)="changeDeviceLock($event.detail.checked, deviceLock)"
+          >
+            Bloquear con huella o PIN
+          </ion-toggle>
+        </div>
+      </div>
+      @if (!lock.supported) {
+      <p class="settings-hint">Disponible en la app de Android.</p>
+      } @if (lock.error()) {
+      <p class="settings-hint" role="alert">{{ lock.error() }}</p>
+      }
+    </section>
+    @if (bank.supported) {
+    <section aria-labelledby="bank-settings-title">
+      <h2 id="bank-settings-title">Registro automático de bancos</h2>
+      <div class="pocket-panel settings-description">
+        <p>Usa los avisos bancarios del teléfono para detectar movimientos automáticamente.</p>
+        <button type="button" (click)="bank.openSettings()">Gestionar acceso de Android</button>
+      </div>
+    </section>
+    } @if (diagnostics.developerMode()) {
     <section aria-labelledby="diagnostics-title">
-      <h2 id="diagnostics-title">Avisos y diagnóstico</h2>
+      <h2 id="diagnostics-title">Diagnóstico</h2>
       <div class="ios-form-group">
         <div class="ios-form-row">
           <ion-toggle
@@ -72,7 +108,7 @@
             [checked]="diagnostics.showListenerWarnings()"
             (ionChange)="diagnostics.setShowListenerWarnings($event.detail.checked)"
           >
-            Avisos del lector bancario
+            Mostrar avisos de conexión
           </ion-toggle>
         </div>
         <div class="ios-form-row">
@@ -87,5 +123,6 @@
         </div>
       </div>
     </section>
+    }
   </div>
 </ion-content>

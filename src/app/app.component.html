@@ -1,6 +1,35 @@
 <ion-app [class.intro-pending]="splash()" [class.intro-holding]="splash() && !introRevealing()">
-  <ion-router-outlet></ion-router-outlet>
+  <ion-router-outlet [class.lock-covered]="lock.covered()" [inert]="lock.covered() || showGuide()"></ion-router-outlet>
   @if (splash() && !quickMovement.floating()) {
     <div class="launch-background" #launchBackground aria-hidden="true"></div>
+  }
+  @if (!splash() && lock.covered()) {
+    <div class="lock-screen">
+      @if (lock.active()) {
+        <section class="lock-card" aria-labelledby="lock-title">
+          <ion-icon [icon]="lockIcon" aria-hidden="true"></ion-icon>
+          <h1 id="lock-title">MyPocket bloqueado</h1>
+          <p>Usa la huella o el PIN de tu dispositivo para ver tus movimientos.</p>
+          @if (lock.error()) {
+            <p role="alert">{{ lock.error() }}</p>
+          }
+          <ion-button
+            class="btn-primary-ios"
+            expand="block"
+            [disabled]="lock.busy() || !lock.supported"
+            (click)="lock.unlock()"
+          >
+            {{ lock.busy() ? 'Esperando confirmación…' : 'Desbloquear' }}
+          </ion-button>
+        </section>
+      }
+    </div>
+  }
+  @if (showGuide()) {
+    @if (guide.mode() === 'tour') {
+      <app-tour-overlay />
+    } @else {
+      <app-onboarding />
+    }
   }
 </ion-app>

@@ -1,0 +1,88 @@
+:host {
+  position: absolute;
+  inset: 0;
+  z-index: 110;
+  display: flex;
+  flex-direction: column;
+  background: var(--ion-background-color);
+}
+
+.guide {
+  --guide-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  max-width: 28rem;
+  margin-inline: auto;
+  padding: calc(var(--ion-safe-area-top, 0px) + 0.65rem) var(--pocket-gutter)
+    calc(var(--ion-safe-area-bottom, 0px) + 1.5rem);
+}
+
+.guide-top { display: flex; justify-content: flex-end; margin-block-end: clamp(1rem, 6vh, 3.5rem); }
+.glass {
+  background: var(--pocket-glass);
+  border: 1px solid var(--pocket-glass-edge);
+  box-shadow: var(--pocket-card-shadow);
+  backdrop-filter: blur(22px) saturate(180%);
+}
+
+.emblem {
+  display: grid;
+  place-items: center;
+  width: 5.75rem;
+  aspect-ratio: 1;
+  border-radius: 1.9rem;
+  margin-block-end: 1.8rem;
+  box-shadow: 0 12px 46px var(--app-accent-soft), inset 0 0 20px var(--app-accent-soft);
+  font-size: 2.75rem;
+  color: var(--app-accent);
+}
+
+.guide-copy h1 { margin: 0; font-size: clamp(1.8rem, 7.8vw, 2.55rem); line-height: 1.05; letter-spacing: -0.04em; }
+.guide p { color: var(--pocket-muted); line-height: 1.5; }
+.benefits { list-style: none; padding: 0; margin: 1.4rem 0; display: flex; flex-wrap: wrap; gap: 0.55rem; }
+.benefits li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 1rem;
+  padding: 0.55rem 0.7rem;
+  font-size: 0.82rem;
+  animation: benefit-in 290ms var(--guide-ease) var(--benefit-delay) both;
+}
+.benefits ion-icon, .status-icon { color: var(--app-accent); }
+.guide-cta::part(native) { transition: transform 250ms var(--guide-ease); }
+.guide-cta:active::part(native) { transform: scale(0.97); }
+.permissions { animation: permission-in 330ms var(--guide-ease) both; }
+.status-card {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 1rem;
+  margin-block: 1.5rem 1rem;
+  border-radius: 1.25rem;
+}
+.status-card h2 { margin: 0; font-size: 1rem; }
+.status-card p { margin: 0.25rem 0 0; font-size: 0.875rem; }
+.status-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  aspect-ratio: 1;
+  border-radius: 1rem;
+  background: var(--app-accent-soft);
+  font-size: 1.4rem;
+}
+.pending ion-icon { animation: pending-pulse 1600ms ease-in-out infinite alternate; }
+.connected ion-icon { animation: confirm-in 300ms var(--guide-ease) both; }
+
+@keyframes benefit-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes permission-in {
+  from { opacity: 0; transform: translateX(32px); }
+}
+@keyframes pending-pulse { to { opacity: 0.55; transform: scale(0.9); } }
+@keyframes confirm-in { from { opacity: 0; transform: scale(0.7); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .benefits li, .permissions, .status-icon ion-icon { animation: none; }
+}

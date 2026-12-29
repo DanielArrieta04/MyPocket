@@ -1,4 +1,10 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test as base, type Page } from '@playwright/test';
+
+const test = base.extend<{ firstRun: boolean }>({ firstRun: [false, { option: true }] });
+
+test.beforeEach(async ({ page, firstRun }) => {
+  if (!firstRun) await page.addInitScript(() => localStorage.setItem('onboarding_completed', 'true'));
+});
 
 async function createAccount(page: Page, name: string, balance: string) {
   await page.getByRole('button', { name: 'Nueva cuenta', exact: true }).click();
@@ -15,6 +21,53 @@ async function selectMovementOption(page: Page, selector: string, option: string
   await options.getByRole('radio', { name: option, exact: true }).click();
   await expect(options).toBeHidden();
 }
+
+test.describe('first use', () => {
+  test.use({ firstRun: true });
+
+  test('guides a new user through all eight live targets and can restart from settings', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Te damos la bienvenida a MyPocket' })).toBeVisible();
+    await page.getByRole('button', { name: 'Comenzar recorrido' }).click();
+    await expect(page.getByRole('heading', { name: 'Registro automático de bancos' })).toBeVisible();
+    await page.getByRole('button', { name: 'Explorar la app' }).click();
+    const tour = page.getByRole('dialog');
+    const stops = [
+      'Ocultar saldos',
+      'Mis cuentas',
+      'Por revisar',
+      'Actividad reciente',
+      'Acciones rápidas',
+      'Historial',
+      'Resumen',
+      'Ajustes',
+    ];
+    for (const [index, title] of stops.entries()) {
+      await expect(tour.getByRole('heading', { name: title, exact: true })).toBeVisible();
+      await expect(tour.getByText(`${index + 1}/8`, { exact: true })).toBeVisible();
+      await expect(page.locator('app-tour-overlay .spotlight')).toBeVisible();
+      if (title === 'Historial') await expect(page).toHaveURL(/\/tabs\/history$/);
+      if (title === 'Resumen') await expect(page).toHaveURL(/\/tabs\/tab2$/);
+      if (title === 'Ajustes') await expect(page).toHaveURL(/\/tabs\/settings$/);
+      await tour.getByRole('button', { name: index === 7 ? '¡Listo, empezar!' : 'Siguiente', exact: true }).click();
+    }
+    await expect(page).toHaveURL(/\/tabs\/tab1$/);
+    await expect(tour).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator('app-onboarding')).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Ajustes', exact: true }).click();
+    await expect(page.getByText('Disponible en la app de Android.')).toBeVisible();
+    await expect(page.getByText('Opciones de diagnóstico')).toHaveCount(0);
+    const title = page.getByRole('button', { name: 'Ajustes', exact: true });
+    for (let i = 0; i < 5; i++) await title.click();
+    await expect(page.getByText('Opciones de diagnóstico')).toBeVisible();
+    await page.getByRole('button', { name: 'Ver guía rápida' }).click();
+    await expect(tour.getByRole('heading', { name: 'Ocultar saldos' })).toBeVisible();
+    await expect(page).toHaveURL(/\/tabs\/tab1$/);
+    await tour.getByRole('button', { name: 'Saltar', exact: true }).click();
+    await expect(tour).toHaveCount(0);
+  });
+});
 
 test('visits the app root url', async ({ page }) => {
   await page.goto('/');

@@ -32,6 +32,7 @@
         <button
           type="button"
           class="balance-visibility"
+          data-tour="balance"
           [attr.aria-label]="appearance.amountsHidden() ? 'Mostrar saldo' : 'Ocultar saldo'"
           (click)="appearance.toggleAmounts()"
         >
@@ -63,7 +64,7 @@
       </div>
     </div>
 
-    <section class="account-section accounts-panel pocket-panel" data-launch-entry>
+    <section class="account-section accounts-panel pocket-panel" data-launch-entry data-tour="accounts">
       <div class="section-heading">
         <h2>Mis cuentas</h2>
         <ion-button type="button" fill="clear" size="small" (click)="dialog.set('account')">Nueva cuenta</ion-button>
@@ -96,14 +97,17 @@
     <a class="pending-link" routerLink="/tabs/tab3"
       >{{ pendingRecurring() }} {{ pendingRecurring() === 1 ? 'recurrente pendiente' : 'recurrentes pendientes' }}</a
     >
-    } } @if (!historyOnly && bankAlerts.supported) {
-    <section class="account-section review-panel pocket-panel" aria-labelledby="bank-drafts-title">
+    } } @if (!historyOnly && (bankAlerts.supported || guide.mode() === 'tour')) {
+    <section class="account-section review-panel pocket-panel" aria-labelledby="bank-drafts-title" data-tour="review">
       <div class="section-heading">
         <h2 id="bank-drafts-title">Por revisar</h2>
+        @if (bankAlerts.supported) {
         <ion-button type="button" fill="clear" size="small" (click)="bankAlerts.openSettings()">
           {{ bankAlerts.enabled() ? 'Gestionar avisos' : 'Activar avisos' }}
         </ion-button>
+        }
       </div>
+      @if (bankAlerts.supported) {
       <ion-button type="button" fill="outline" size="small" (click)="sharedReceipt.pickImages()"
         >Elegir fotos</ion-button
       >
@@ -189,11 +193,17 @@
       </ion-button>
       } } } } @empty { @if (bankAlerts.enabled()) {
       <p>No hay avisos pendientes.</p>
-      } }
+      } } } @else {
+      <p>En Android puedes revisar avisos bancarios y subir comprobantes.</p>
+      }
     </section>
     }
     <!-- HISTORIAL -->
-    <section class="account-section history-section" [attr.data-launch-entry]="historyOnly ? null : ''">
+    <section
+      class="account-section history-section"
+      [attr.data-launch-entry]="historyOnly ? null : ''"
+      [attr.data-tour]="historyOnly ? 'history' : 'recent'"
+    >
       @if (!historyOnly) {
       <div class="section-heading">
         <h2>Actividad reciente</h2>
@@ -210,7 +220,7 @@
       <p>Este movimiento ya no está disponible.</p>
       } } @else if (!loading() && transactions().length === 0) {
       <p>Aún no tienes movimientos.</p>
-      } @if (historyOnly && !focusedMovementId()) { @if (transactions().length > 0) {
+      } @if (historyOnly && !focusedMovementId()) { @if (transactions().length > 0 || guide.mode() === 'tour') {
       <div class="ios-form-group">
         <div class="ios-form-row">
           <input

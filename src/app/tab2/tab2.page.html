@@ -79,7 +79,7 @@
     </details>
 
     <details class="summary-section pocket-panel">
-      <summary #budgetToggle>
+      <summary #budgetToggle data-tour="summary">
         <strong>Presupuestos</strong>
         <small>
           @if (exceededBudgets().length === 1) { 1 presupuesto excedido } @else if (exceededBudgets().length > 1) { {{
@@ -158,7 +158,7 @@
     </details>
 
     <details class="summary-section pocket-panel">
-      <summary #chartsToggle>
+      <summary #chartsToggle data-tour="summary" data-tour-chart>
         <strong>En qué gastaste</strong>
         <small>Por categoría y por semana</small>
       </summary>

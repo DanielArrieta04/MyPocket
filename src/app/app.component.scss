@@ -13,3 +13,31 @@
 :host-context(.quick-movement-window) .launch-background {
   display: none;
 }
+
+.lock-covered { visibility: hidden; }
+
+.lock-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: grid;
+  place-items: center;
+  padding: var(--pocket-gutter);
+  overflow: auto;
+  background: var(--ion-background-color);
+}
+
+.lock-card {
+  width: min(100%, 25rem);
+  padding: 1.5rem;
+  border: 1px solid var(--pocket-glass-edge);
+  border-radius: 28px;
+  background: var(--pocket-glass);
+  box-shadow: var(--pocket-card-shadow);
+  backdrop-filter: blur(22px) saturate(160%);
+  text-align: center;
+}
+
+.lock-card ion-icon { color: var(--app-accent); font-size: 2rem; }
+.lock-card h1 { font-size: 1.45rem; }
+.lock-card p { color: var(--pocket-muted); }

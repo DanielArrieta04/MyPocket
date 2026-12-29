@@ -1,0 +1,75 @@
+<ion-content>
+  <main class="guide" aria-label="Bienvenida a MyPocket">
+    <div class="guide-top">
+      <ion-button fill="clear" size="small" [disabled]="leaving()" (click)="guide.complete()">Omitir</ion-button>
+    </div>
+
+    @if (step() === 1) {
+      <section class="welcome">
+        <div class="emblem glass"><ion-icon [icon]="walletIcon" aria-hidden="true"></ion-icon></div>
+        <div class="guide-copy">
+          <h1>Te damos la bienvenida a MyPocket</h1>
+          <p>Organiza tus cuentas, gastos e ingresos desde un solo lugar.</p>
+        </div>
+        <ul class="benefits">
+          @for (benefit of benefits; track benefit.label; let index = $index) {
+            <li class="glass" [style.--benefit-delay]="index * 60 + 'ms'">
+              <ion-icon [icon]="benefit.icon" aria-hidden="true"></ion-icon>{{ benefit.label }}
+            </li>
+          }
+        </ul>
+        <ion-button expand="block" class="btn-primary-ios guide-cta" (click)="showPermissions()"
+          >Comenzar recorrido</ion-button
+        >
+      </section>
+    } @else {
+      <section class="permissions">
+        @let connected = bank.listenerStatus()?.state === 'active';
+        <div class="guide-copy">
+          <h1>Registro automático de bancos</h1>
+          <p>
+            MyPocket detecta movimientos a partir de los avisos bancarios de tu teléfono. Se procesan en el dispositivo.
+          </p>
+        </div>
+        <div class="status-card glass" role="status">
+          @if (connected) {
+            <div class="status-icon connected"><ion-icon [icon]="checkIcon" aria-hidden="true"></ion-icon></div>
+          } @else {
+            <div class="status-icon" [class.pending]="bank.supported">
+              <ion-icon [icon]="notificationIcon" aria-hidden="true"></ion-icon>
+            </div>
+          }
+          <div>
+            <h2>
+              {{ connected ? 'Registro conectado' : bank.supported ? 'Permiso pendiente' : 'Registro manual en web' }}
+            </h2>
+            <p>
+              {{
+                connected
+                  ? 'MyPocket ya puede detectar avisos de tus bancos.'
+                  : bank.supported
+                    ? 'Permite el acceso a notificaciones para activarlo.'
+                    : 'En Android puedes activar la detección de avisos.'
+              }}
+            </p>
+          </div>
+        </div>
+        @if (bank.error()) {
+          <p role="alert">{{ bank.error() }}</p>
+        }
+        @if (bank.supported && !connected) {
+          <ion-button expand="block" class="btn-primary-ios guide-cta" (click)="bank.openSettings()"
+            >Activar permiso en Android</ion-button
+          >
+          <ion-button expand="block" fill="clear" [disabled]="leaving()" (click)="explore()"
+            >Explorar sin activar</ion-button
+          >
+        } @else {
+          <ion-button expand="block" class="btn-primary-ios guide-cta" [disabled]="leaving()" (click)="explore()"
+            >Explorar la app</ion-button
+          >
+        }
+      </section>
+    }
+  </main>
+</ion-content>

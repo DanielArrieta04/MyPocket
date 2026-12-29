@@ -1,0 +1,38 @@
+@let current = steps[index()];
+@let hole = spotlight();
+@if (hole) {
+  <div
+    class="spotlight"
+    aria-hidden="true"
+    [style.left.px]="hole.left"
+    [style.top.px]="hole.top"
+    [style.width.px]="hole.width"
+    [style.height.px]="hole.height"
+  ></div>
+} @else {
+  <div class="scrim" aria-hidden="true"></div>
+}
+<section
+  #card
+  class="tour-card"
+  tabindex="-1"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="tour-title"
+  [style.top.px]="hole?.cardTop"
+  [style.--arrow-x]="hole ? hole.arrowX + 'px' : null"
+  [class.arrow-up]="hole?.below"
+  [class.arrow-down]="hole && !hole.below"
+>
+  <p class="tour-count" aria-label="Paso {{ index() + 1 }} de {{ steps.length }}">
+    {{ index() + 1 }}/{{ steps.length }}
+  </p>
+  <h2 id="tour-title">{{ current.title }}</h2>
+  <p class="tour-copy">{{ current.message }}</p>
+  <div class="tour-actions">
+    <ion-button fill="clear" size="small" (click)="finish()">Saltar</ion-button>
+    <ion-button size="small" [disabled]="busy()" (click)="next()">
+      {{ index() === steps.length - 1 ? '¡Listo, empezar!' : 'Siguiente' }}
+    </ion-button>
+  </div>
+</section>
