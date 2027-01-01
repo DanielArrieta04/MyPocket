@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   IonContent,
   IonHeader,
@@ -25,6 +25,7 @@ import { OnboardingService } from '../core/services/onboarding.service';
   styleUrl: './settings.page.scss',
 })
 export class SettingsPage {
+  private readonly router = inject(Router);
   readonly appearance = inject(AppearanceService);
   readonly diagnostics = inject(DiagnosticPreferencesService);
   readonly lock = inject(AppLockService);
@@ -35,6 +36,10 @@ export class SettingsPage {
   readonly backupIcon = cloudUploadOutline;
   readonly chevronIcon = chevronForwardOutline;
   private titleTaps = 0;
+
+  async replayWelcome(): Promise<void> {
+    if (await this.router.navigateByUrl('/tabs/tab1')) this.guide.replayWelcome();
+  }
 
   revealDeveloperMode(): void {
     if (++this.titleTaps === 5) {

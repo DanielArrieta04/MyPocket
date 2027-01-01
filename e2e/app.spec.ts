@@ -7,7 +7,7 @@ test.beforeEach(async ({ page, firstRun }) => {
 });
 
 async function createAccount(page: Page, name: string, balance: string) {
-  await page.getByRole('button', { name: 'Nueva cuenta', exact: true }).click();
+  await page.getByRole('button', { name: /^(Agregar mi primera cuenta|Nueva cuenta)$/ }).click();
   const form = page.locator('ion-modal.movement-sheet');
   await form.getByRole('textbox', { name: 'Nombre', exact: true }).fill(name);
   await form.getByRole('spinbutton', { name: 'Saldo inicial (COP)', exact: true }).fill(balance);
@@ -25,15 +25,32 @@ async function selectMovementOption(page: Page, selector: string, option: string
 test.describe('first use', () => {
   test.use({ firstRun: true });
 
+  test('creates the first account from Inicio without taking the tour', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+    await page.getByRole('button', { name: 'Entrar a MyPocket', exact: true }).click();
+    await expect(page.locator('app-tour-overlay')).toHaveCount(0);
+    const firstAccount = page.getByRole('button', { name: 'Agregar mi primera cuenta', exact: true });
+    await expect(firstAccount).toBeVisible();
+    await createAccount(page, 'Nequi de prueba', '1000.75');
+    const balance = page.getByRole('button', { name: 'Ajustar saldo de Nequi de prueba' });
+    await expect(balance).toContainText('1.000,75');
+    await expect(firstAccount).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Nueva cuenta', exact: true })).toBeVisible();
+    await page.reload();
+    await expect(balance).toContainText('1.000,75');
+    await expect(firstAccount).toHaveCount(0);
+  });
+
   test('guides a new user through all eight live targets and can restart from settings', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Te damos la bienvenida a MyPocket' })).toBeVisible();
-    await page.getByRole('button', { name: 'Comenzar recorrido' }).click();
+    await page.getByRole('button', { name: 'Continuar', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Registro automático de bancos' })).toBeVisible();
-    await page.getByRole('button', { name: 'Explorar la app' }).click();
+    await page.getByRole('button', { name: 'Ver guía rápida', exact: true }).click();
     const tour = page.getByRole('dialog');
     const stops = [
-      'Ocultar saldos',
+      'Saldo disponible',
       'Mis cuentas',
       'Por revisar',
       'Actividad reciente',
@@ -61,8 +78,11 @@ test.describe('first use', () => {
     const title = page.getByRole('button', { name: 'Ajustes', exact: true });
     for (let i = 0; i < 5; i++) await title.click();
     await expect(page.getByText('Opciones de diagnóstico')).toBeVisible();
-    await page.getByRole('button', { name: 'Ver guía rápida' }).click();
-    await expect(tour.getByRole('heading', { name: 'Ocultar saldos' })).toBeVisible();
+    await page.getByRole('button', { name: 'Repetir bienvenida y tutorial' }).click();
+    await expect(page.getByRole('heading', { name: 'Te damos la bienvenida a MyPocket' })).toBeVisible();
+    await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+    await page.getByRole('button', { name: 'Ver guía rápida', exact: true }).click();
+    await expect(tour.getByRole('heading', { name: 'Saldo disponible' })).toBeVisible();
     await expect(page).toHaveURL(/\/tabs\/tab1$/);
     await tour.getByRole('button', { name: 'Saltar', exact: true }).click();
     await expect(tour).toHaveCount(0);

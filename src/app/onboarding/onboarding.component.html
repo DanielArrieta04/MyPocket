@@ -9,7 +9,7 @@
         <div class="emblem glass"><ion-icon [icon]="walletIcon" aria-hidden="true"></ion-icon></div>
         <div class="guide-copy">
           <h1>Te damos la bienvenida a MyPocket</h1>
-          <p>Organiza tus cuentas, gastos e ingresos desde un solo lugar.</p>
+          <p>Registra gastos e ingresos a partir de avisos bancarios. Para empezar, agrega tus cuentas con el saldo que tienen hoy.</p>
         </div>
         <ul class="benefits">
           @for (benefit of benefits; track benefit.label; let index = $index) {
@@ -19,7 +19,7 @@
           }
         </ul>
         <ion-button expand="block" class="btn-primary-ios guide-cta" (click)="showPermissions()"
-          >Comenzar recorrido</ion-button
+          >Continuar</ion-button
         >
       </section>
     } @else {
@@ -28,7 +28,8 @@
         <div class="guide-copy">
           <h1>Registro automático de bancos</h1>
           <p>
-            MyPocket detecta movimientos a partir de los avisos bancarios de tu teléfono. Se procesan en el dispositivo.
+            MyPocket registra gastos e ingresos cuando reconoce el aviso del banco y trae los datos necesarios.
+            Si faltan datos, va a <strong>Por revisar</strong>. Si el banco no avisa, registra el movimiento con <strong>+</strong>.
           </p>
         </div>
         <div class="status-card glass" role="status">
@@ -41,14 +42,14 @@
           }
           <div>
             <h2>
-              {{ connected ? 'Registro conectado' : bank.supported ? 'Permiso pendiente' : 'Registro manual en web' }}
+              {{ connected ? 'Acceso a avisos activo' : bank.supported ? 'Permiso pendiente' : 'Registro manual en web' }}
             </h2>
             <p>
               {{
                 connected
-                  ? 'MyPocket ya puede detectar avisos de tus bancos.'
+                  ? 'MyPocket puede leer los avisos compatibles que lleguen a este teléfono.'
                   : bank.supported
-                    ? 'Permite el acceso a notificaciones para activarlo.'
+                    ? 'En Ajustes de Android, elige MyPocket, activa Permitir acceso a notificaciones y vuelve aquí.'
                     : 'En Android puedes activar la detección de avisos.'
               }}
             </p>
@@ -61,14 +62,26 @@
           <ion-button expand="block" class="btn-primary-ios guide-cta" (click)="bank.openSettings()"
             >Activar permiso en Android</ion-button
           >
+          <p>Sin este permiso, MyPocket no puede detectar los avisos de tus bancos. Puedes registrar movimientos a mano.</p>
           <ion-button expand="block" fill="clear" [disabled]="leaving()" (click)="explore()"
-            >Explorar sin activar</ion-button
+            >Entrar sin activar</ion-button
           >
         } @else {
+          @if (bank.supported && connected) {
+            <div class="guide-copy">
+              <h2>Mantén activo el registro automático</h2>
+              <p>En Redmi o Xiaomi, abre los ajustes de MyPocket, entra a Batería y elige <strong>Sin restricciones</strong> si aparece.</p>
+              <p>Si Android pausa MyPocket en segundo plano, algunos movimientos pueden quedar sin registrar.</p>
+              <ion-button type="button" fill="outline" (click)="bank.openAppSettings()">Abrir ajustes de MyPocket</ion-button>
+            </div>
+          }
           <ion-button expand="block" class="btn-primary-ios guide-cta" [disabled]="leaving()" (click)="explore()"
-            >Explorar la app</ion-button
+            >Entrar a MyPocket</ion-button
           >
         }
+        <ion-button expand="block" fill="clear" [disabled]="leaving()" (click)="explore(true)">
+          Ver guía rápida
+        </ion-button>
       </section>
     }
   </main>

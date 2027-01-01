@@ -48,7 +48,7 @@ export class OnboardingComponent {
     void this.bank.refresh();
   }
 
-  async explore(): Promise<void> {
+  async explore(showTour = false): Promise<void> {
     if (this.leaving()) return;
     this.leaving.set(true);
     const element = this.host.nativeElement;
@@ -61,6 +61,11 @@ export class OnboardingComponent {
         })
         .finished.catch(() => {});
     }
-    if (element.isConnected) this.guide.startTour();
+    if (!element.isConnected) return;
+    if (showTour) {
+      this.guide.startTour();
+    } else {
+      this.guide.complete();
+    }
   }
 }

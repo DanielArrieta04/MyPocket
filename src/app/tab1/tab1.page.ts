@@ -89,7 +89,7 @@ function normalizeSearch(value: string): string {
 @Component({
   selector: 'app-tab1',
   templateUrl: './tab1.page.html',
-  styleUrls: ['./tab1.page.scss', './tab1.home.scss'],
+  styleUrls: ['./tab1.page.scss', './tab1.home.scss', './tab1.history-filters.scss'],
   standalone: true,
   imports: [
     IosDatetimeFieldComponent,
@@ -201,6 +201,10 @@ export class Tab1Page implements OnInit {
   readonly filters = signal(EMPTY_FILTERS);
   private readonly historyLimit = signal(HISTORY_PAGE_SIZE);
   readonly hasFilters = computed(() => Object.values(this.filters()).some((value) => value.trim()));
+  readonly activeFilterCount = computed(() => {
+    const { accountId, categoryId, type, from, to } = this.filters();
+    return [accountId, categoryId, type, from || to].filter(Boolean).length;
+  });
   readonly invalidDateRange = computed(() => {
     const { from, to } = this.filters();
     return !!from && !!to && from > to;
@@ -424,6 +428,10 @@ export class Tab1Page implements OnInit {
 
   canSuggestDavivienda(draft: BankDraft): boolean {
     return this.accounts().length > 1 && mayBeFromDavivienda(draft, this.bankAlerts.daviviendaLoginAt());
+  }
+
+  reviewAccountName(accountId: string): string {
+    return this.accounts().find((account) => account.id === accountId)?.name ?? 'Por elegir';
   }
 
   reviewFromDavivienda(draft: BankDraft): void {

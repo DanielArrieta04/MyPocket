@@ -71,6 +71,7 @@ const plugin = registerPlugin<{
   >;
   enableIncomeNotifications(): Promise<void>;
   openSettings(): Promise<void>;
+  openAppSettings(): Promise<void>;
   dismiss(options: { id: string }): Promise<void>;
   addListener(event: 'changed' | 'ledgerChanged', listener: () => void): Promise<unknown>;
 }>('BankAlerts');
@@ -146,6 +147,14 @@ export class BankAlertsService {
       await plugin.openSettings();
     } catch {
       this.error.set('No se pudo abrir el acceso a notificaciones.');
+    }
+  }
+
+  async openAppSettings(): Promise<void> {
+    try {
+      await plugin.openAppSettings();
+    } catch {
+      this.error.set('Abre Ajustes del teléfono, busca MyPocket en Aplicaciones y entra a Batería.');
     }
   }
 

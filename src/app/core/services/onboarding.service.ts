@@ -13,6 +13,10 @@ export class OnboardingService {
     this.stage.set('tour');
   }
 
+  replayWelcome(): void {
+    this.stage.set('welcome');
+  }
+
   complete(): void {
     this.storage?.setItem('onboarding_completed', 'true');
     this.stage.set('closed');

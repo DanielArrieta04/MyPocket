@@ -11,21 +11,21 @@ const STEPS = [
   {
     route: HOME,
     target: 'balance',
-    title: 'Ocultar saldos',
-    message: 'Toca este ojo en cualquier momento para ocultar o mostrar tus saldos en público.',
+    title: 'Saldo disponible',
+    message: 'Aquí ves cuánto tienes entre tus cuentas en MyPocket. Toca el ojo para ocultar los montos.',
   },
   {
     route: HOME,
     target: 'accounts',
     title: 'Mis cuentas',
     message:
-      'Agrega aquí las cuentas que tienes (Nequi, bancos, efectivo) con su monto exacto para comenzar bien tu registro.',
+      'Toca Nueva cuenta y agrega tu Nequi, banco o efectivo con el saldo de hoy. Empieza con la que más uses.',
   },
   {
     route: HOME,
     target: 'review',
     title: 'Por revisar',
-    message: 'Aquí llegan los avisos bancarios pendientes de confirmar o los comprobantes que subas.',
+    message: 'Abre un aviso pendiente para confirmar el movimiento o completar los datos que faltan.',
   },
   {
     route: HOME,
@@ -37,7 +37,7 @@ const STEPS = [
     route: HOME,
     target: 'quick',
     title: 'Acciones rápidas',
-    message: 'Desde aquí registras un gasto, un ingreso o subes un comprobante en segundos.',
+    message: 'Toca + para anotar un gasto en efectivo o subir el comprobante de un pago.',
   },
   {
     route: '/tabs/history',
@@ -50,7 +50,7 @@ const STEPS = [
     route: '/tabs/tab2',
     target: 'summary',
     title: 'Resumen',
-    message: 'Aquí analizas cuánto llevas gastado en el mes, tus presupuestos y en qué categorías se va tu dinero.',
+    message: 'Elige un mes para ver cuánto ingresó, cuánto gastaste y la diferencia. Mover plata entre tus cuentas no cuenta como gasto.',
   },
   {
     route: '/tabs/settings',

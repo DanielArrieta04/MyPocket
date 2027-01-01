@@ -109,3 +109,61 @@
   opacity: 0;
   pointer-events: none;
 }
+.review-panel.review-panel-empty {
+  padding-block: 0.25rem;
+}
+
+.review-empty,
+.review-movement-meta {
+  color: var(--ion-color-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.review-actions ion-button {
+  min-height: 44px;
+  margin: 0;
+}
+
+.review-movement-meta {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+}
+.balance-caption {
+  margin: 0.2rem 0 0;
+  font-size: 0.875rem;
+}
+
+.accounts-help {
+  margin: 0 0 0.35rem;
+  color: var(--pocket-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.accounts-help summary {
+  padding-block: 0.65rem;
+  cursor: pointer;
+}
+
+.accounts-help p {
+  margin: 0 0 0.65rem;
+}
+.first-account {
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.first-account h2 {
+  margin: 0;
+}
+
+.first-account p {
+  margin: 0.5rem 0 0;
+  color: var(--pocket-muted);
+}

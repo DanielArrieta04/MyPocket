@@ -26,6 +26,15 @@
     } @if (error() && !dialog()) {
     <p class="error" role="alert">{{ error() }}</p>
     } @if (!historyOnly) {
+    @if (!loading() && accounts().length === 0) {
+    <section class="pocket-panel first-account" aria-labelledby="first-account-title" data-launch-entry>
+      <h2 id="first-account-title">Empieza con una cuenta</h2>
+      <p>Agrega el banco, la billetera o el efectivo que más uses, con el saldo que tiene hoy.</p>
+      <ion-button type="button" class="btn-primary-ios" expand="block" (click)="dialog.set('account')">
+        Agregar mi primera cuenta
+      </ion-button>
+    </section>
+    }
     <div class="summary" data-launch-entry>
       <div class="balance-heading">
         <p>Saldo disponible</p>
@@ -46,6 +55,7 @@
       } @else {
       <h1>{{ formatMoney(totalBalance()) }}</h1>
       }
+      <p class="balance-caption">Total de tus cuentas en MyPocket</p>
       <div class="summary-details">
         <div>
           <small>Ingresos del mes</small
@@ -64,53 +74,26 @@
       </div>
     </div>
 
-    <section class="account-section accounts-panel pocket-panel" data-launch-entry data-tour="accounts">
+    } @if (!historyOnly && (bankAlerts.supported || guide.mode() === 'tour')) {
+    @let pendingCount = bankReviewRows().length;
+    <section class="account-section review-panel pocket-panel" [class.review-panel-empty]="!pendingCount" aria-labelledby="bank-drafts-title" data-tour="review">
       <div class="section-heading">
-        <h2>Mis cuentas</h2>
-        <ion-button type="button" fill="clear" size="small" (click)="dialog.set('account')">Nueva cuenta</ion-button>
-      </div>
-      @for (account of accounts(); track account.id) {
-      <div class="account-card">
-        <span class="account-avatar" [attr.data-bank]="account.name.toLowerCase()" aria-hidden="true"
-          >{{ account.name.slice(0, 1).toUpperCase() }}</span
-        >
-        <div class="account-identity">
-          <strong>{{ account.name }}</strong>
-          <small
-            >{{ account.type === 'cash' ? 'Efectivo' : account.type === 'bank' ? 'Banco' : 'Billetera digital' }}</small
-          >
+        <div>
+          <h2 id="bank-drafts-title">{{ pendingCount ? pendingCount + ' por revisar' : 'Por revisar' }}</h2>
+          @if (!pendingCount && bankAlerts.enabled()) {
+          <small class="review-empty">Al día</small>
+          }
         </div>
-        <button
-          type="button"
-          class="account-balance"
-          [attr.aria-label]="'Ajustar saldo de ' + account.name"
-          (click)="openBalanceAdjustment(account)"
-        >
-          {{ formatMoney(getAccountBalance(account)) }}
-        </button>
-      </div>
-      } @empty { @if (!loading()) {
-      <p>Agrega tu primera cuenta para empezar a llevar el saldo.</p>
-      } }
-    </section>
-    @if (pendingRecurring() > 0) {
-    <a class="pending-link" routerLink="/tabs/tab3"
-      >{{ pendingRecurring() }} {{ pendingRecurring() === 1 ? 'recurrente pendiente' : 'recurrentes pendientes' }}</a
-    >
-    } } @if (!historyOnly && (bankAlerts.supported || guide.mode() === 'tour')) {
-    <section class="account-section review-panel pocket-panel" aria-labelledby="bank-drafts-title" data-tour="review">
-      <div class="section-heading">
-        <h2 id="bank-drafts-title">Por revisar</h2>
         @if (bankAlerts.supported) {
-        <ion-button type="button" fill="clear" size="small" (click)="bankAlerts.openSettings()">
-          {{ bankAlerts.enabled() ? 'Gestionar avisos' : 'Activar avisos' }}
-        </ion-button>
+        <div class="review-actions">
+          <ion-button type="button" fill="clear" size="small" (click)="sharedReceipt.pickImages()">Elegir fotos</ion-button>
+          <ion-button type="button" fill="clear" size="small" (click)="bankAlerts.openSettings()">
+            {{ bankAlerts.enabled() ? 'Gestionar avisos' : 'Activar avisos' }}
+          </ion-button>
+        </div>
         }
       </div>
       @if (bankAlerts.supported) {
-      <ion-button type="button" fill="outline" size="small" (click)="sharedReceipt.pickImages()"
-        >Elegir fotos</ion-button
-      >
       @if (sharedReceipt.pickerError()) {
       <p role="alert">{{ sharedReceipt.pickerError() }}</p>
       } @if (diagnostics.showListenerWarnings()) { @if (bankAlerts.listenerStatus(); as listener) { @if (listener.state
@@ -191,13 +174,52 @@
       <ion-button type="button" fill="clear" size="small" (click)="reviewFromDavivienda(draft)">
         ¿Vino de tu Davivienda?
       </ion-button>
-      } } } } @empty { @if (bankAlerts.enabled()) {
-      <p>No hay avisos pendientes.</p>
-      } } } @else {
+      } } } } } @else {
       <p>En Android puedes revisar avisos bancarios y subir comprobantes.</p>
       }
     </section>
     }
+    @if (!historyOnly) {
+    <section class="account-section accounts-panel pocket-panel" data-launch-entry data-tour="accounts">
+      <div class="section-heading">
+        <h2>Mis cuentas</h2>
+        @if (accounts().length) {
+        <ion-button type="button" fill="clear" size="small" (click)="dialog.set('account')">Nueva cuenta</ion-button>
+        }
+      </div>
+      <details class="accounts-help">
+        <summary>Cómo funcionan mis cuentas</summary>
+        <p>Crea una cuenta por cada banco, billetera o efectivo que quieras controlar. Empieza con el saldo que tiene hoy.</p>
+        <p>Los movimientos registrados actualizan ese saldo. Si mueves plata entre dos cuentas tuyas, registra una transferencia. Cambia el saldo de cada cuenta, pero el total sigue igual.</p>
+        <p>Si el saldo difiere del banco, revisa los movimientos pendientes o toca el saldo de la cuenta para ajustarlo.</p>
+      </details>
+      @for (account of accounts(); track account.id) {
+      <div class="account-card">
+        <span class="account-avatar" [attr.data-bank]="account.name.toLowerCase()" aria-hidden="true"
+          >{{ account.name.slice(0, 1).toUpperCase() }}</span
+        >
+        <div class="account-identity">
+          <strong>{{ account.name }}</strong>
+          <small
+            >{{ account.type === 'cash' ? 'Efectivo' : account.type === 'bank' ? 'Banco' : 'Billetera digital' }}</small
+          >
+        </div>
+        <button
+          type="button"
+          class="account-balance"
+          [attr.aria-label]="'Ajustar saldo de ' + account.name"
+          (click)="openBalanceAdjustment(account)"
+        >
+          {{ formatMoney(getAccountBalance(account)) }}
+        </button>
+      </div>
+      }
+    </section>
+    @if (pendingRecurring() > 0) {
+    <a class="pending-link" routerLink="/tabs/tab3"
+      >{{ pendingRecurring() }} {{ pendingRecurring() === 1 ? 'recurrente pendiente' : 'recurrentes pendientes' }}</a
+    >
+    } }
     <!-- HISTORIAL -->
     <section
       class="account-section history-section"
@@ -225,6 +247,7 @@
         <div class="ios-form-row">
           <input
             id="history-search"
+            #historySearch
             type="search"
             class="history-search"
             aria-label="Buscar por descripción"
@@ -232,10 +255,22 @@
             [ngModel]="filters().description"
             (ngModelChange)="setFilter('description', $event)"
           />
+          @if (filters().description) {
+          <button class="history-clear-search" type="button"
+            (click)="setFilter('description', ''); historySearch.focus()">
+            Borrar búsqueda
+          </button>
+          }
         </div>
       </div>
       <details class="filter-panel">
-        <summary #filtersToggle>Filtros</summary>
+        <summary #filtersToggle>
+          <span>Filtros</span>
+          @if (activeFilterCount(); as count) {
+          <span class="filter-count">{{ count }} {{ count === 1 ? 'activo' : 'activos' }}</span>
+          }
+          <span class="filter-chevron" aria-hidden="true"></span>
+        </summary>
         @defer (on interaction(filtersToggle)) {
         <div class="history-filters ios-form-group">
           <div class="ios-form-row">
@@ -318,7 +353,7 @@
           </div>
 
           @if (hasFilters()) {
-          <ion-button type="button" fill="clear" (click)="clearFilters()">Limpiar filtros</ion-button>
+          <ion-button type="button" fill="clear" (click)="clearFilters()">Restablecer búsqueda y filtros</ion-button>
           }
         </div>
         }
@@ -326,7 +361,12 @@
       } @if (invalidDateRange()) {
       <p role="status">La fecha final debe ser igual o posterior a la inicial.</p>
       } @else if (hasFilters() && filteredHistory().length === 0) {
-      <p role="status">No hay coincidencias.</p>
+      <div class="history-no-results pocket-panel">
+        <p role="status">No hay movimientos que coincidan con tu búsqueda o filtros.</p>
+        <ion-button type="button" fill="clear" (click)="clearFilters()">
+          Ver todos los movimientos
+        </ion-button>
+      </div>
       } } @for (group of historyGroups(); track group.day) { @if (group.day) {
       <h2 class="history-day">{{ group.label }}</h2>
       }
@@ -514,6 +554,16 @@
 
           <form class="movement-form" aria-labelledby="movement-form-title" (ngSubmit)="createMovement()">
             <div class="hero-amount-input">
+              @if (bankDraft; as reviewed) {
+              <p class="review-movement-meta">
+                @if (movementType === 'transfer') {
+                {{ reviewAccountName(selectedAccountId) }} → {{ reviewAccountName(destinationAccountId) }}
+                } @else {
+                {{ selectedAccountId ? reviewAccountName(selectedAccountId) : (reviewed.bank ?? 'Nequi') }}
+                }
+                @if (movementTime) { · {{ movementTime.slice(0, 5) }} }
+              </p>
+              }
               <label for="movement-amount">Importe · COP</label>
               <div class="hero-amount-value">
                 <span aria-hidden="true">$</span>
@@ -533,7 +583,7 @@
 
             <div class="ios-form-group">
               <div class="ios-form-row">
-                <span class="ios-form-label" id="movement-type-label">Tipo</span>
+                <span class="ios-form-label" id="movement-type-label">{{ bankDraft ? 'Cambiar tipo' : 'Tipo' }}</span>
                 <ion-select
                   interface="action-sheet"
                   mode="ios"
@@ -691,7 +741,7 @@
               expand="block"
               [disabled]="saving() || loading() || !selectedAccountId || (movementType === 'transfer' && !destinationAccountId) || (receiptReview && !movementDate) || (!!editing && !movementDate)"
             >
-              {{ saving() ? 'Guardando…' : editing ? 'Guardar cambios' : movementType === 'expense' ? 'Guardar gasto' :
+              {{ saving() ? 'Guardando…' : editing ? 'Guardar cambios' : bankDraft ? 'Confirmar ' + (movementType === 'expense' ? 'gasto' : movementType === 'income' ? 'ingreso' : 'transferencia') : movementType === 'expense' ? 'Guardar gasto' :
               movementType === 'income' ? 'Guardar ingreso' : 'Guardar transferencia' }}
             </ion-button>
             @if (bankDraft) {

@@ -28,7 +28,7 @@
     } @else { @let totals = summary();
     <dl class="totals pocket-panel">
       <div class="main-total">
-        <dt>Gastaste este mes</dt>
+        <dt>Gastos del mes seleccionado</dt>
         <dd>{{ appearance.formatAmount(totals.expenses) }}</dd>
       </div>
       <div>
@@ -36,10 +36,20 @@
         <dd>{{ appearance.formatAmount(totals.income) }}</dd>
       </div>
       <div>
-        <dt>Ingresos menos gastos</dt>
+        <dt>Diferencia del mes</dt>
         <dd>{{ appearance.formatAmount(totals.income - totals.expenses) }}</dd>
       </div>
     </dl>
+    <details class="summary-section pocket-panel">
+      <summary>
+        <strong>Cómo leer este resumen</strong>
+        <small>Qué incluye cada cifra</small>
+      </summary>
+      <div class="section-body">
+        <p>Ingresos y gastos muestran lo que registraste en el mes seleccionado. Las transferencias entre tus cuentas quedan fuera de esos totales.</p>
+        <p>La diferencia es ingresos menos gastos. Si queda en negativo, en ese mes registraste más gastos que ingresos. Para ver cuánto tienes entre todas tus cuentas, mira Saldo disponible en Inicio.</p>
+      </div>
+    </details>
 
     <details class="summary-section pocket-panel">
       <summary #previousMonthToggle>

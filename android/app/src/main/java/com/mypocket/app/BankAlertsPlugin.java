@@ -4,6 +4,7 @@ import android.Manifest;
 import org.json.JSONArray;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import androidx.core.app.NotificationManagerCompat;
@@ -126,6 +127,17 @@ public class BankAlertsPlugin extends Plugin {
             call.resolve();
         } catch (android.content.ActivityNotFoundException error) {
             call.reject("No se pudo abrir el acceso a notificaciones.");
+        }
+    }
+
+    @PluginMethod
+    public void openAppSettings(PluginCall call) {
+        try {
+            Uri app = Uri.fromParts("package", getContext().getPackageName(), null);
+            getActivity().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app));
+            call.resolve();
+        } catch (android.content.ActivityNotFoundException error) {
+            call.reject("No se pudo abrir la información de MyPocket.");
         }
     }
 
